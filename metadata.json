@@ -1,0 +1,6 @@
+{
+  "name": "Loan Journey Visualizer",
+  "description": "Fintech operations prototype visually tracing end-to-end loan application processing journeys across business roles and systems.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
