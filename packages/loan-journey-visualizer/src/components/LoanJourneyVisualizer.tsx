@@ -9,6 +9,8 @@ import { validateLoanJourneyData } from '../schema/validator';
 import { useContainerDimensions } from '../hooks/useContainerDimensions';
 import { useReplayController } from '../hooks/useReplayController';
 import { LayoutEngine } from '../layout/layoutEngine';
+import { getDensityTier } from '../layout/density';
+import { MIN_ZOOM, MAX_ZOOM } from '../hooks/useCanvasNavigation';
 import { Toolbar } from './Toolbar';
 import { Legend } from './Legend';
 import { JourneyCanvas } from './JourneyCanvas';
@@ -48,6 +50,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
   // Zoom level state
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [fitTrigger, setFitTrigger] = useState<number>(0);
+  const [resetViewTrigger, setResetViewTrigger] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   // Progressive disclosure: expanded stages (dynamically expand stages with sub-activities by default, no hardcoded IDs)
@@ -153,8 +156,9 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
   }, [onSelectionChange]);
 
   // Zoom & Progressive disclosure handlers
-  const handleZoomIn = () => setZoomLevel((prev) => Math.min(Number((prev + 0.15).toFixed(2)), 1.8));
-  const handleZoomOut = () => setZoomLevel((prev) => Math.max(Number((prev - 0.15).toFixed(2)), 0.4));
+  const handleZoomIn = () => setZoomLevel((prev) => Math.min(Number((prev + 0.15).toFixed(2)), MAX_ZOOM));
+  const handleZoomOut = () => setZoomLevel((prev) => Math.max(Number((prev - 0.15).toFixed(2)), MIN_ZOOM));
+  const handleResetView = () => setResetViewTrigger((prev) => prev + 1);
 
   const handleFitJourney = () => {
     if (!layout || !rootRef.current) {
@@ -214,12 +218,13 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
     setExpandedStages({});
   };
 
-  const handleToggleExpandStage = (stageId: string) => {
+  // Stable identity so memoised stage nodes do not re-render on every parent render.
+  const handleToggleExpandStage = useCallback((stageId: string) => {
     setExpandedStages((prev) => ({
       ...prev,
       [stageId]: !prev[stageId],
     }));
-  };
+  }, []);
 
   const handleToggleReplay = () => {
     if (replay.isPlaying) {
@@ -278,6 +283,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
       ref={rootRef}
       className={`ljv-root ljv-theme-${theme} ${isFullscreen ? 'ljv-fullscreen' : ''} ${className}`}
       data-ljv-theme={theme}
+      data-ljv-density={getDensityTier(containerDimensions.width)}
       style={style}
       role="region"
       aria-label={ariaLabel}
@@ -289,6 +295,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onFit={handleFitJourney}
+        onResetView={isCompactMode ? undefined : handleResetView}
         onExpandAll={handleExpandAll}
         onCollapseAll={handleCollapseAll}
         replayEnabled={replayEnabled}
@@ -333,6 +340,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
           containerWidth={containerDimensions.width}
           containerHeight={containerDimensions.height}
           fitTrigger={fitTrigger}
+          resetViewTrigger={resetViewTrigger}
           instanceId={instanceId}
         />
       )}

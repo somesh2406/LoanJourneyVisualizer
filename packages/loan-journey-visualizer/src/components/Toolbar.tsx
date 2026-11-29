@@ -10,6 +10,7 @@ import {
   Pause,
   GripVertical,
   Layers,
+  LocateFixed,
 } from 'lucide-react';
 import { usePointerDrag } from '../hooks/usePointerDrag';
 
@@ -30,6 +31,8 @@ export interface ToolbarProps {
   containerRef?: React.RefObject<HTMLElement | null>;
   isAllExpanded?: boolean;
   onToggleExpandAll?: () => void;
+  /** Resets pan and zoom to the initial view. The control is hidden when omitted. */
+  onResetView?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -49,6 +52,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   containerRef,
   isAllExpanded = false,
   onToggleExpandAll,
+  onResetView,
 }) => {
   const dummyRef = React.useRef<HTMLDivElement | null>(null);
   const activeContainerRef = containerRef || dummyRef;
@@ -58,8 +62,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
   const { position, elementRef, dragHandleProps } = usePointerDrag({
     containerRef: activeContainerRef,
-    initialPosition: { x: 16, y: 16 },
+    initialPosition: { x: 12, y: 12 },
     boundaryMargin: 12,
+    // Dock top-right so the toolbar never covers the pinned swimlane rail.
+    initialAlign: 'end',
   });
 
   const handleSingleToggle = () => {
@@ -92,7 +98,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         /* Collapsed State: Drag Handle + Compact Title + Expand Chevron */
         <div className="ljv-toolbar-pill">
           <div className="ljv-toolbar-drag-handle" {...dragHandleProps} title="Drag toolbar">
-            <GripVertical style={{ width: 14, height: 14, opacity: 0.7 }} />
+            <GripVertical className="ljv-icon-sm ljv-grip" aria-hidden="true" />
             <span className="ljv-toolbar-title">Controls</span>
           </div>
 
@@ -103,7 +109,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             title="Expand controls toolbar"
             aria-label="Expand controls toolbar"
           >
-            <ChevronDown style={{ width: 14, height: 14 }} />
+            <ChevronDown className="ljv-icon-sm" aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -111,7 +117,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <div className="ljv-toolbar-expanded-inner">
           {/* Drag Handle & Title */}
           <div className="ljv-toolbar-drag-handle" {...dragHandleProps} title="Drag toolbar">
-            <GripVertical style={{ width: 14, height: 14, opacity: 0.7 }} />
+            <GripVertical className="ljv-icon-sm ljv-grip" aria-hidden="true" />
             <span className="ljv-toolbar-title">Controls</span>
           </div>
 
@@ -129,9 +135,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 aria-label={isPlaying ? 'Pause Journey Replay' : 'Play Journey Replay'}
               >
                 {isPlaying ? (
-                  <Pause style={{ width: 13, height: 13 }} />
+                  <Pause className="ljv-icon-sm" aria-hidden="true" />
                 ) : (
-                  <Play style={{ width: 13, height: 13, fill: 'currentColor' }} />
+                  <Play className="ljv-icon-sm ljv-icon-filled" aria-hidden="true" />
                 )}
               </button>
 
@@ -146,7 +152,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           )}
 
           {/* Single Expand / Collapse Toggle for all stages */}
-          <div className="ljv-btn-group" role="group" aria-label="Progressive disclosure controls">
+          <div className="ljv-btn-group ljv-toolbar-disclosure" role="group" aria-label="Progressive disclosure controls">
             <button
               type="button"
               id="ljv-toggle-all-btn"
@@ -155,8 +161,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title={currentExpanded ? 'Collapse all stages' : 'Expand all stages'}
               aria-label="Toggle all stages"
             >
-              <Layers style={{ width: 13, height: 13 }} />
-              <span>{currentExpanded ? 'Collapse' : 'Expand'}</span>
+              <Layers className="ljv-icon-sm" aria-hidden="true" />
+              <span className="ljv-btn-label">{currentExpanded ? 'Collapse' : 'Expand'}</span>
             </button>
             <div className="ljv-btn-group-divider" />
             <button
@@ -167,7 +173,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Expand all stages to show sub-activities"
               aria-label="Expand all stages"
             >
-              <ChevronDown style={{ width: 13, height: 13 }} />
+              <ChevronDown className="ljv-icon-sm" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -177,7 +183,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Collapse all stages to compact cards"
               aria-label="Collapse all stages"
             >
-              <ChevronUp style={{ width: 13, height: 13 }} />
+              <ChevronUp className="ljv-icon-sm" aria-hidden="true" />
             </button>
           </div>
 
@@ -191,7 +197,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Zoom Out (-15%)"
               aria-label="Zoom Out"
             >
-              <ZoomOut style={{ width: 13, height: 13 }} />
+              <ZoomOut className="ljv-icon-sm" aria-hidden="true" />
             </button>
             <span className="ljv-zoom-value" aria-label={`Current Zoom: ${Math.round(zoomLevel * 100)}%`}>
               {Math.round(zoomLevel * 100)}%
@@ -204,7 +210,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Zoom In (+15%)"
               aria-label="Zoom In"
             >
-              <ZoomIn style={{ width: 13, height: 13 }} />
+              <ZoomIn className="ljv-icon-sm" aria-hidden="true" />
             </button>
             <div className="ljv-btn-group-divider" />
             <button
@@ -215,9 +221,20 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Fit journey to container view"
               aria-label="Fit journey to view"
             >
-              <Maximize2 style={{ width: 11, height: 11 }} />
-              <span>Fit</span>
+              <Maximize2 className="ljv-icon-xs" aria-hidden="true" />
+              <span className="ljv-btn-label">Fit</span>
             </button>
+            {onResetView && (
+              <button
+                type="button"
+                onClick={onResetView}
+                className="ljv-btn-icon-only ljv-toolbar-reset"
+                title="Reset view (100%, journey start)"
+                aria-label="Reset view"
+              >
+                <LocateFixed className="ljv-icon-sm" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {/* Fullscreen Button (icon only) */}
@@ -230,9 +247,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             aria-label={isFullscreen ? 'Exit Fullscreen Mode' : 'Enter Fullscreen Mode'}
           >
             {isFullscreen ? (
-              <Minimize2 style={{ width: 14, height: 14, color: 'var(--ljv-accent-primary)' }} />
+              <Minimize2 className="ljv-icon-sm ljv-icon-accent" aria-hidden="true" />
             ) : (
-              <Maximize2 style={{ width: 14, height: 14 }} />
+              <Maximize2 className="ljv-icon-sm" aria-hidden="true" />
             )}
           </button>
 
@@ -244,7 +261,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             title="Collapse toolbar to compact pill"
             aria-label="Collapse toolbar to compact pill"
           >
-            <ChevronUp style={{ width: 14, height: 14 }} />
+            <ChevronUp className="ljv-icon-sm" aria-hidden="true" />
           </button>
         </div>
       )}

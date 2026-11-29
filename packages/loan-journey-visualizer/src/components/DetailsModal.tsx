@@ -370,7 +370,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({
                   color: 'var(--ljv-text-primary)',
                 }}
               >
-                <Server style={{ width: 14, height: 14, color: '#818cf8' }} />
+                <Server style={{ width: 14, height: 14, color: 'var(--ljv-accent-secondary)' }} />
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {system}
                 </span>

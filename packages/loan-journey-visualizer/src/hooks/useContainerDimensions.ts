@@ -1,4 +1,8 @@
-import { useState, useEffect, RefObject } from 'react';
+import { useState, useEffect, useLayoutEffect, RefObject } from 'react';
+
+// Measure before paint in the browser (so responsive layouts never flash the wrong density),
+// while staying SSR-safe where layout effects are unavailable.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface Dimensions {
   width: number;
@@ -8,7 +12,7 @@ export interface Dimensions {
 export function useContainerDimensions(ref: RefObject<HTMLElement | null>): Dimensions {
   const [dimensions, setDimensions] = useState<Dimensions>({ width: 0, height: 0 });
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
 
