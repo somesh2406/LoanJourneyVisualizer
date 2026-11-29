@@ -1,133 +1,254 @@
 /**
  * Loan Journey Visualizer SDK
- * CSS Design Tokens & Theming Custom Properties
+ * Design tokens.
+ *
+ * Tokens are scoped to the visualizer root (never `:root`) so the SDK does not leak
+ * custom properties into the host page. Dark is the default; `.ljv-theme-light`
+ * overrides it, and `.ljv-theme-auto` follows `prefers-color-scheme`.
+ *
+ * Components must reference these tokens instead of literal colours.
  */
 
-:root,
+.ljv-root,
 .ljv-theme-dark,
 [data-ljv-theme='dark'] {
-  --ljv-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --ljv-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  color-scheme: dark;
 
-  /* Surfaces & Backgrounds */
-  --ljv-bg-base: #020617;          /* slate-950 */
-  --ljv-bg-surface: #0f172a;       /* slate-900 */
-  --ljv-bg-surface-elevated: #1e293b; /* slate-800 */
-  --ljv-bg-toolbar: rgba(2, 6, 23, 0.92);
-  --ljv-bg-card: #0f172a;
-  --ljv-bg-lane-odd: rgba(15, 23, 42, 0.35);
-  --ljv-bg-lane-even: rgba(15, 23, 42, 0.65);
+  /* Typography */
+  --ljv-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --ljv-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --ljv-font-size-2xs: 0.625rem;
+  --ljv-font-size-xs: 0.6875rem;
+  --ljv-font-size-sm: 0.75rem;
+  --ljv-font-size-md: 0.8125rem;
+  --ljv-font-size-lg: 0.9375rem;
 
-  /* Borders & Dividers */
-  --ljv-border-subtle: #1e293b;    /* slate-800 */
-  --ljv-border-default: #334155;   /* slate-700 */
-  --ljv-border-strong: #475569;    /* slate-600 */
+  /* Surfaces */
+  --ljv-bg-base: #0a0f1c;
+  --ljv-bg-canvas: #0b1222;
+  --ljv-bg-surface: #111a2e;
+  --ljv-bg-surface-elevated: #17223a;
+  --ljv-bg-card: #121b30;
+  --ljv-bg-card-hover: #16213a;
+  --ljv-bg-toolbar: rgba(17, 26, 46, 0.86);
+  --ljv-bg-hover: rgba(148, 163, 184, 0.1);
+  --ljv-bg-active: rgba(148, 163, 184, 0.16);
+  --ljv-bg-lane-odd: rgba(148, 163, 184, 0.025);
+  --ljv-bg-lane-even: rgba(148, 163, 184, 0.055);
+  --ljv-bg-backdrop: rgba(3, 7, 18, 0.62);
+  --ljv-grid-dot: rgba(148, 163, 184, 0.11);
 
-  /* Text & Content */
-  --ljv-text-primary: #f8fafc;     /* slate-50 */
-  --ljv-text-secondary: #cbd5e1;   /* slate-300 */
-  --ljv-text-muted: #94a3b8;       /* slate-400 */
-  --ljv-text-dim: #64748b;         /* slate-500 */
+  /* Borders */
+  --ljv-border-subtle: rgba(148, 163, 184, 0.1);
+  --ljv-border-default: rgba(148, 163, 184, 0.18);
+  --ljv-border-strong: rgba(148, 163, 184, 0.34);
 
-  /* Status Tokens */
-  --ljv-status-completed: #10b981;
-  --ljv-status-completed-bg: rgba(6, 78, 59, 0.4);
-  --ljv-status-completed-border: rgba(16, 185, 129, 0.5);
+  /* Text */
+  --ljv-text-primary: #f1f5fb;
+  --ljv-text-secondary: #c3cde0;
+  --ljv-text-muted: #8d9ab3;
+  --ljv-text-dim: #6b7a96;
+
+  /* Brand & interaction */
+  --ljv-accent-primary: #6d7dff;
+  --ljv-accent-primary-hover: #5a6af5;
+  --ljv-accent-secondary: #a78bfa;
+  --ljv-accent-soft: rgba(109, 125, 255, 0.16);
+  --ljv-accent-focus: rgba(109, 125, 255, 0.6);
+  --ljv-on-accent: #ffffff;
+  --ljv-selection-ring: #8b98ff;
+  --ljv-replay: #22d3ee;
+  --ljv-replay-soft: rgba(34, 211, 238, 0.18);
+  --ljv-on-replay: #042028;
+
+  /* Status: completed / active / pending / returned / rejected (terminal failure) */
+  --ljv-status-completed: #34d399;
+  --ljv-status-completed-bg: rgba(52, 211, 153, 0.12);
+  --ljv-status-completed-border: rgba(52, 211, 153, 0.36);
   --ljv-status-completed-text: #a7f3d0;
 
-  --ljv-status-in-progress: #3b82f6;
-  --ljv-status-in-progress-bg: rgba(30, 58, 138, 0.4);
-  --ljv-status-in-progress-border: rgba(59, 130, 246, 0.6);
-  --ljv-status-in-progress-text: #bfdbfe;
+  --ljv-status-in-progress: #4f9cff;
+  --ljv-status-in-progress-bg: rgba(79, 156, 255, 0.14);
+  --ljv-status-in-progress-border: rgba(79, 156, 255, 0.48);
+  --ljv-status-in-progress-text: #c4dcff;
 
-  --ljv-status-pending: #64748b;
-  --ljv-status-pending-bg: rgba(30, 41, 59, 0.6);
-  --ljv-status-pending-border: #334155;
-  --ljv-status-pending-text: #94a3b8;
+  --ljv-status-pending: #7c8aa5;
+  --ljv-status-pending-bg: rgba(124, 138, 165, 0.1);
+  --ljv-status-pending-border: rgba(124, 138, 165, 0.3);
+  --ljv-status-pending-text: #aab5c9;
 
-  --ljv-status-sent-back: #f59e0b;
-  --ljv-status-sent-back-bg: rgba(120, 53, 15, 0.4);
-  --ljv-status-sent-back-border: rgba(245, 158, 11, 0.5);
+  --ljv-status-sent-back: #fbbf24;
+  --ljv-status-sent-back-bg: rgba(251, 191, 36, 0.12);
+  --ljv-status-sent-back-border: rgba(251, 191, 36, 0.42);
   --ljv-status-sent-back-text: #fde68a;
 
-  --ljv-status-rejected: #f43f5e;
-  --ljv-status-rejected-bg: rgba(136, 19, 55, 0.4);
-  --ljv-status-rejected-border: rgba(244, 63, 94, 0.5);
+  --ljv-status-rejected: #fb7185;
+  --ljv-status-rejected-bg: rgba(251, 113, 133, 0.12);
+  --ljv-status-rejected-border: rgba(251, 113, 133, 0.44);
   --ljv-status-rejected-text: #fecdd3;
 
-  /* Accent & Action */
-  --ljv-accent-primary: #2563eb;
-  --ljv-accent-primary-hover: #1d4ed8;
-  --ljv-accent-focus: rgba(59, 130, 246, 0.6);
-  --ljv-shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
-  --ljv-radius-card: 0.75rem;
-  --ljv-radius-badge: 0.375rem;
+  /* Connectors */
+  --ljv-connector-pending: rgba(124, 138, 165, 0.5);
 
-  /* Layout & Rails */
+  /* Elevation */
+  --ljv-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  --ljv-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 36px -16px rgba(0, 0, 0, 0.8);
+  --ljv-shadow-overlay: 0 18px 44px -14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.06);
+  --ljv-shadow-rail: 8px 0 24px -16px rgba(0, 0, 0, 0.8);
+
+  /* Shape */
+  --ljv-radius-card: 14px;
+  --ljv-radius-control: 10px;
+  --ljv-radius-badge: 6px;
+  --ljv-radius-pill: 999px;
+
+  /* Motion */
+  --ljv-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ljv-duration-fast: 120ms;
+  --ljv-duration-base: 200ms;
+
+  /* Layout */
   --ljv-rail-width-expanded: 220px;
   --ljv-rail-width-collapsed: 52px;
 }
 
 .ljv-theme-light,
 [data-ljv-theme='light'] {
-  --ljv-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --ljv-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  color-scheme: light;
 
-  /* Surfaces & Backgrounds */
-  --ljv-bg-base: #f8fafc;          /* slate-50 */
+  --ljv-bg-base: #f4f6fb;
+  --ljv-bg-canvas: #f7f9fc;
   --ljv-bg-surface: #ffffff;
-  --ljv-bg-surface-elevated: #f1f5f9; /* slate-100 */
-  --ljv-bg-toolbar: rgba(255, 255, 255, 0.95);
+  --ljv-bg-surface-elevated: #eef2f8;
   --ljv-bg-card: #ffffff;
-  --ljv-bg-lane-odd: rgba(241, 245, 249, 0.5);
-  --ljv-bg-lane-even: rgba(248, 250, 252, 0.8);
+  --ljv-bg-card-hover: #fbfcff;
+  --ljv-bg-toolbar: rgba(255, 255, 255, 0.9);
+  --ljv-bg-hover: rgba(15, 23, 42, 0.05);
+  --ljv-bg-active: rgba(15, 23, 42, 0.09);
+  --ljv-bg-lane-odd: rgba(15, 23, 42, 0.012);
+  --ljv-bg-lane-even: rgba(15, 23, 42, 0.035);
+  --ljv-bg-backdrop: rgba(15, 23, 42, 0.36);
+  --ljv-grid-dot: rgba(15, 23, 42, 0.09);
 
-  /* Borders & Dividers */
-  --ljv-border-subtle: #e2e8f0;    /* slate-200 */
-  --ljv-border-default: #cbd5e1;   /* slate-300 */
-  --ljv-border-strong: #94a3b8;    /* slate-400 */
+  --ljv-border-subtle: #e6eaf2;
+  --ljv-border-default: #d6dce8;
+  --ljv-border-strong: #aeb9cc;
 
-  /* Text & Content */
-  --ljv-text-primary: #0f172a;     /* slate-900 */
-  --ljv-text-secondary: #334155;   /* slate-700 */
-  --ljv-text-muted: #64748b;       /* slate-500 */
-  --ljv-text-dim: #94a3b8;         /* slate-400 */
+  --ljv-text-primary: #0e1628;
+  --ljv-text-secondary: #33405a;
+  --ljv-text-muted: #5b6883;
+  --ljv-text-dim: #7d89a1;
 
-  /* Status Tokens */
+  --ljv-accent-primary: #4f5bd5;
+  --ljv-accent-primary-hover: #4049c0;
+  --ljv-accent-secondary: #7c3aed;
+  --ljv-accent-soft: rgba(79, 91, 213, 0.1);
+  --ljv-accent-focus: rgba(79, 91, 213, 0.45);
+  --ljv-on-accent: #ffffff;
+  --ljv-selection-ring: #4f5bd5;
+  --ljv-replay: #0891b2;
+  --ljv-replay-soft: rgba(8, 145, 178, 0.14);
+  --ljv-on-replay: #ffffff;
+
   --ljv-status-completed: #059669;
-  --ljv-status-completed-bg: #ecfdf5;
-  --ljv-status-completed-border: #a7f3d0;
+  --ljv-status-completed-bg: #e9fbf3;
+  --ljv-status-completed-border: #a7e9cc;
   --ljv-status-completed-text: #065f46;
 
   --ljv-status-in-progress: #2563eb;
-  --ljv-status-in-progress-bg: #eff6ff;
-  --ljv-status-in-progress-border: #bfdbfe;
+  --ljv-status-in-progress-bg: #eaf2ff;
+  --ljv-status-in-progress-border: #bcd3ff;
   --ljv-status-in-progress-text: #1e40af;
 
   --ljv-status-pending: #64748b;
-  --ljv-status-pending-bg: #f8fafc;
-  --ljv-status-pending-border: #e2e8f0;
+  --ljv-status-pending-bg: #f3f5f9;
+  --ljv-status-pending-border: #d6dce8;
   --ljv-status-pending-text: #475569;
 
   --ljv-status-sent-back: #d97706;
-  --ljv-status-sent-back-bg: #fffbeb;
-  --ljv-status-sent-back-border: #fde68a;
+  --ljv-status-sent-back-bg: #fff6e5;
+  --ljv-status-sent-back-border: #fbd38d;
   --ljv-status-sent-back-text: #92400e;
 
   --ljv-status-rejected: #e11d48;
-  --ljv-status-rejected-bg: #fff1f2;
-  --ljv-status-rejected-border: #fecdd3;
+  --ljv-status-rejected-bg: #ffeef1;
+  --ljv-status-rejected-border: #fbb6c4;
   --ljv-status-rejected-text: #9f1239;
 
-  /* Accent & Action */
-  --ljv-accent-primary: #2563eb;
-  --ljv-accent-primary-hover: #1d4ed8;
-  --ljv-accent-focus: rgba(37, 99, 235, 0.4);
-  --ljv-shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
-  --ljv-radius-card: 0.75rem;
-  --ljv-radius-badge: 0.375rem;
+  --ljv-connector-pending: rgba(100, 116, 139, 0.5);
 
-  /* Layout & Rails */
-  --ljv-rail-width-expanded: 220px;
-  --ljv-rail-width-collapsed: 52px;
+  --ljv-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 20px -14px rgba(15, 23, 42, 0.25);
+  --ljv-shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 16px 32px -16px rgba(15, 23, 42, 0.32);
+  --ljv-shadow-overlay: 0 16px 40px -16px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --ljv-shadow-rail: 8px 0 24px -18px rgba(15, 23, 42, 0.35);
+}
+
+/* `theme="auto"`: dark by default (above), light when the OS prefers it.
+   This block intentionally mirrors `.ljv-theme-light`. */
+@media (prefers-color-scheme: light) {
+  .ljv-theme-auto {
+    color-scheme: light;
+
+    --ljv-bg-base: #f4f6fb;
+    --ljv-bg-canvas: #f7f9fc;
+    --ljv-bg-surface: #ffffff;
+    --ljv-bg-surface-elevated: #eef2f8;
+    --ljv-bg-card: #ffffff;
+    --ljv-bg-card-hover: #fbfcff;
+    --ljv-bg-toolbar: rgba(255, 255, 255, 0.9);
+    --ljv-bg-hover: rgba(15, 23, 42, 0.05);
+    --ljv-bg-active: rgba(15, 23, 42, 0.09);
+    --ljv-bg-lane-odd: rgba(15, 23, 42, 0.012);
+    --ljv-bg-lane-even: rgba(15, 23, 42, 0.035);
+    --ljv-bg-backdrop: rgba(15, 23, 42, 0.36);
+    --ljv-grid-dot: rgba(15, 23, 42, 0.09);
+
+    --ljv-border-subtle: #e6eaf2;
+    --ljv-border-default: #d6dce8;
+    --ljv-border-strong: #aeb9cc;
+
+    --ljv-text-primary: #0e1628;
+    --ljv-text-secondary: #33405a;
+    --ljv-text-muted: #5b6883;
+    --ljv-text-dim: #7d89a1;
+
+    --ljv-accent-primary: #4f5bd5;
+    --ljv-accent-primary-hover: #4049c0;
+    --ljv-accent-secondary: #7c3aed;
+    --ljv-accent-soft: rgba(79, 91, 213, 0.1);
+    --ljv-accent-focus: rgba(79, 91, 213, 0.45);
+    --ljv-on-accent: #ffffff;
+    --ljv-selection-ring: #4f5bd5;
+    --ljv-replay: #0891b2;
+    --ljv-replay-soft: rgba(8, 145, 178, 0.14);
+    --ljv-on-replay: #ffffff;
+
+    --ljv-status-completed: #059669;
+    --ljv-status-completed-bg: #e9fbf3;
+    --ljv-status-completed-border: #a7e9cc;
+    --ljv-status-completed-text: #065f46;
+    --ljv-status-in-progress: #2563eb;
+    --ljv-status-in-progress-bg: #eaf2ff;
+    --ljv-status-in-progress-border: #bcd3ff;
+    --ljv-status-in-progress-text: #1e40af;
+    --ljv-status-pending: #64748b;
+    --ljv-status-pending-bg: #f3f5f9;
+    --ljv-status-pending-border: #d6dce8;
+    --ljv-status-pending-text: #475569;
+    --ljv-status-sent-back: #d97706;
+    --ljv-status-sent-back-bg: #fff6e5;
+    --ljv-status-sent-back-border: #fbd38d;
+    --ljv-status-sent-back-text: #92400e;
+    --ljv-status-rejected: #e11d48;
+    --ljv-status-rejected-bg: #ffeef1;
+    --ljv-status-rejected-border: #fbb6c4;
+    --ljv-status-rejected-text: #9f1239;
+
+    --ljv-connector-pending: rgba(100, 116, 139, 0.5);
+
+    --ljv-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 20px -14px rgba(15, 23, 42, 0.25);
+    --ljv-shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 16px 32px -16px rgba(15, 23, 42, 0.32);
+    --ljv-shadow-overlay: 0 16px 40px -16px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(15, 23, 42, 0.05);
+    --ljv-shadow-rail: 8px 0 24px -18px rgba(15, 23, 42, 0.35);
+  }
 }

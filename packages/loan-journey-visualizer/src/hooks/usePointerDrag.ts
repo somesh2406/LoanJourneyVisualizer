@@ -1,15 +1,22 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 export interface UsePointerDragOptions {
-  containerRef: React.RefObject<HTMLElement | null>;
+  containerRef: RefObject<HTMLElement | null>;
   initialPosition?: { x: number; y: number };
   boundaryMargin?: number;
+  /**
+   * 'start' (default) positions the element at `initialPosition`. 'end' docks it to the
+   * right edge of the container (using `initialPosition.y`) until the user drags it.
+   */
+  initialAlign?: 'start' | 'end';
 }
 
 export function usePointerDrag({
   containerRef,
   initialPosition = { x: 16, y: 16 },
   boundaryMargin = 12,
+  initialAlign = 'start',
 }: UsePointerDragOptions) {
   const [position, setPosition] = useState<{ x: number; y: number }>(initialPosition);
   const [isDragging, setIsDragging] = useState(false);
@@ -20,6 +27,7 @@ export function usePointerDrag({
     startPosY: initialPosition.y,
   });
   const elementRef = useRef<HTMLDivElement | null>(null);
+  const userMovedRef = useRef(false);
 
   // Boundary clamping helper
   const clampPosition = useCallback(
@@ -46,7 +54,7 @@ export function usePointerDrag({
   );
 
   const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
+    (e: ReactPointerEvent) => {
       // Only drag from primary left click
       if (e.button !== 0) return;
 
@@ -57,11 +65,15 @@ export function usePointerDrag({
       }
 
       e.preventDefault();
+      userMovedRef.current = true;
       setIsDragging(true);
 
       try {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      } catch {}
+      } catch (error) {
+        // Pointer already released; the drag still follows while the pointer is over the handle.
+        console.warn('[LoanJourneyVisualizer] Unable to capture pointer for toolbar dragging.', error);
+      }
 
       dragStartRef.current = {
         pointerX: e.clientX,
@@ -74,7 +86,7 @@ export function usePointerDrag({
   );
 
   const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
+    (e: ReactPointerEvent) => {
       if (!isDragging) return;
       const deltaX = e.clientX - dragStartRef.current.pointerX;
       const deltaY = e.clientY - dragStartRef.current.pointerY;
@@ -87,32 +99,43 @@ export function usePointerDrag({
     [isDragging, clampPosition]
   );
 
-  const handlePointerUp = useCallback((e: React.PointerEvent) => {
-    if (isDragging) {
-      try {
-        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-      } catch {}
-      setIsDragging(false);
-    }
-  }, [isDragging]);
+  // The browser releases capture automatically on pointerup / pointercancel; ending the drag on
+  // `lostpointercapture` as well guarantees the handle can never stay stuck in a dragging state.
+  const endDrag = useCallback(() => {
+    setIsDragging(false);
+  }, []);
 
-  const handlePointerCancel = useCallback((e: React.PointerEvent) => {
-    if (isDragging) {
-      try {
-        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-      } catch {}
-      setIsDragging(false);
-    }
-  }, [isDragging]);
-
-  // Re-clamp on container resize
+  // Re-clamp when the window or the container itself resizes (e.g. embedded in a resizable panel).
   useEffect(() => {
     const handleResize = () => {
-      setPosition((prev) => clampPosition(prev.x, prev.y));
+      setPosition((prev) => {
+        const dockedToEnd = initialAlign === 'end' && !userMovedRef.current;
+        const next = clampPosition(dockedToEnd ? Number.MAX_SAFE_INTEGER : prev.x, prev.y);
+        return next.x === prev.x && next.y === prev.y ? prev : next;
+      });
     };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [clampPosition]);
+    const container = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(handleResize);
+      observer.observe(container);
+      // The dragged element can change size too (e.g. responsive toolbar labels); re-dock / re-clamp.
+      if (elementRef.current) observer.observe(elementRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+    };
+  }, [clampPosition, containerRef, initialAlign]);
+
+  // Initial docking happens before paint so the element never flashes at the start position.
+  useLayoutEffect(() => {
+    if (initialAlign === 'end' && !userMovedRef.current) {
+      setPosition(clampPosition(Number.MAX_SAFE_INTEGER, initialPosition.y));
+    }
+    // Only on mount; later docking is handled by the resize observer above.
+  }, []);
 
   return {
     position,
@@ -122,8 +145,9 @@ export function usePointerDrag({
     dragHandleProps: {
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,
-      onPointerUp: handlePointerUp,
-      onPointerCancel: handlePointerCancel,
+      onPointerUp: endDrag,
+      onPointerCancel: endDrag,
+      onLostPointerCapture: endDrag,
       style: { touchAction: 'none' as const, cursor: isDragging ? 'grabbing' : 'grab' },
     },
   };
