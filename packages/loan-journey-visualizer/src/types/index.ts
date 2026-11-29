@@ -288,6 +288,18 @@ export interface SelectedItemDetails {
 }
 
 /**
+ * Request to move a stage to another swimlane, emitted by drag-and-drop, the keyboard
+ * (Alt+ArrowUp / Alt+ArrowDown) or the details panel.
+ */
+export interface StageMoveEvent {
+  stage: StageDefinition;
+  fromSwimlaneId: string;
+  toSwimlaneId: string;
+  /** How the move was requested. */
+  source: 'pointer' | 'keyboard' | 'details';
+}
+
+/**
  * Public component properties for the LoanJourneyVisualizer React component.
  */
 export interface LoanJourneyVisualizerProps {
@@ -344,6 +356,14 @@ export interface LoanJourneyVisualizerProps {
    * Callback fired when a major stage card is selected.
    */
   onStageSelect?: (stage: StageDefinition, runtime?: StageRuntimeState) => void;
+
+  /**
+   * Enables moving stages between swimlanes (drag-and-drop, Alt+Arrow keys, details panel).
+   * Moving is disabled when omitted. The visualizer never mutates `data`: apply the change to
+   * your data (ideally synchronously, so the stage animates straight into its new lane) or
+   * ignore it to reject the move.
+   */
+  onStageMove?: (event: StageMoveEvent) => void;
 
   /**
    * Callback fired when a sub-activity is selected.

@@ -58,6 +58,12 @@ export interface CanvasNavigation {
   syncExternalZoom: (zoom: number) => void;
   /** Re-renders the current view synchronously (after layout changes). */
   renderNow: () => void;
+  /** Converts a client (viewport) point to canvas content coordinates. Single source of truth. */
+  clientToWorld: (clientX: number, clientY: number) => { x: number; y: number };
+  /** Pans by a screen-space delta (used e.g. for edge auto-scroll while dragging an item). */
+  panBy: (dx: number, dy: number) => void;
+  /** Abandons an in-progress canvas pan / pinch (e.g. when a long-press turns into an item drag). */
+  cancelPointerGesture: () => void;
 }
 
 /** Sentinel for `committedZoomRef`: our own view change will report its zoom shortly. */
@@ -69,6 +75,23 @@ const INTERACTION_IDLE_MS = 160;
 const ANIMATION_MS = 320;
 const WHEEL_ZOOM_SENSITIVITY = 0.0025;
 const MAX_WHEEL_ZOOM_DELTA = 60;
+/**
+ * Notched mouse wheels deliver large discrete deltas (~100px or 3 lines). Applied in one frame
+ * they make the canvas jump; spreading them over a few frames reads as continuous motion, the
+ * way browsers smooth-scroll pages. Each frame applies this fraction of the remaining distance
+ * (~95% within 7 frames). Trackpad deltas are small and frequent and are applied immediately,
+ * so smoothing never adds latency to already-continuous input.
+ */
+const WHEEL_SMOOTHING = 0.35;
+const NOTCHED_WHEEL_MIN_DELTA = 50;
+
+function isNotchedWheel(e: WheelEvent): boolean {
+  if (e.deltaMode !== 0) return true;
+  const ax = Math.abs(e.deltaX);
+  const ay = Math.abs(e.deltaY);
+  return (ax === 0 && ay >= NOTCHED_WHEEL_MIN_DELTA && Number.isInteger(e.deltaY)) ||
+    (ay === 0 && ax >= NOTCHED_WHEEL_MIN_DELTA && Number.isInteger(e.deltaX));
+}
 
 /** Native controls keep their default behaviour; the canvas never pans from them. */
 const CONTROL_SELECTOR = 'button, a[href], input, select, textarea, [contenteditable="true"]';
@@ -108,6 +131,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
   const tweenRef = useRef<number | null>(null);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const committedZoomRef = useRef<number>(viewRef.current.zoom);
+  const cancelGestureRef = useRef<() => void>(() => undefined);
 
   const clampView = useCallback((view: CanvasView): CanvasView => {
     const { width, height } = sizeRef.current;
@@ -165,12 +189,32 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
     }, ZOOM_COMMIT_DELAY_MS);
   }, []);
 
+  // Pending smoothed wheel input (see WHEEL_SMOOTHING).
+  const smoothRef = useRef<{
+    frame: number | null;
+    panX: number;
+    panY: number;
+    zoomTarget: number | null;
+    anchorX: number;
+    anchorY: number;
+  }>({ frame: null, panX: 0, panY: 0, zoomTarget: null, anchorX: 0, anchorY: 0 });
+
+  const stopSmoothing = useCallback(() => {
+    const smooth = smoothRef.current;
+    if (smooth.frame !== null) cancelAnimationFrame(smooth.frame);
+    smooth.frame = null;
+    smooth.panX = 0;
+    smooth.panY = 0;
+    smooth.zoomTarget = null;
+  }, []);
+
   const cancelAnimation = useCallback(() => {
     if (tweenRef.current !== null) {
       cancelAnimationFrame(tweenRef.current);
       tweenRef.current = null;
     }
-  }, []);
+    stopSmoothing();
+  }, [stopSmoothing]);
 
   const setView = useCallback(
     (next: Partial<CanvasView>, { animate = false, forceCommit = false }: SetViewOptions = {}) => {
@@ -235,6 +279,58 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
     const rect = el.getBoundingClientRect();
     return { x: clientX - rect.left, y: clientY - rect.top };
   }, []);
+
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      const view = viewRef.current;
+      viewRef.current = clampView({ zoom: view.zoom, x: view.x + dx, y: view.y + dy });
+      scheduleRender();
+    },
+    [clampView, scheduleRender]
+  );
+
+  const clientToWorld = useCallback(
+    (clientX: number, clientY: number) => {
+      const local = toLocalPoint(clientX, clientY);
+      const view = viewRef.current;
+      const { insetLeft, insetTop } = optionsRef.current;
+      return { x: (local.x - insetLeft - view.x) / view.zoom, y: (local.y - insetTop - view.y) / view.zoom };
+    },
+    [toLocalPoint]
+  );
+
+  const stepSmoothing = useCallback(() => {
+    const smooth = smoothRef.current;
+    smooth.frame = null;
+    let next = viewRef.current;
+
+    if (smooth.zoomTarget !== null) {
+      const remaining = smooth.zoomTarget - next.zoom;
+      const zoom = Math.abs(remaining) < 1e-3 ? smooth.zoomTarget : next.zoom + remaining * WHEEL_SMOOTHING;
+      // Re-anchor every frame so the point under the cursor stays fixed throughout.
+      next = viewForZoomAt(zoom, smooth.anchorX, smooth.anchorY);
+      if (zoom === smooth.zoomTarget) smooth.zoomTarget = null;
+      commitZoom();
+    }
+
+    if (smooth.panX !== 0 || smooth.panY !== 0) {
+      const stepX = Math.abs(smooth.panX) < 0.5 ? smooth.panX : smooth.panX * WHEEL_SMOOTHING;
+      const stepY = Math.abs(smooth.panY) < 0.5 ? smooth.panY : smooth.panY * WHEEL_SMOOTHING;
+      next = { zoom: next.zoom, x: next.x + stepX, y: next.y + stepY };
+      smooth.panX -= stepX;
+      smooth.panY -= stepY;
+    }
+
+    viewRef.current = clampView(next);
+    optionsRef.current.onRender(viewRef.current);
+    if (smooth.zoomTarget !== null || smooth.panX !== 0 || smooth.panY !== 0) {
+      smooth.frame = requestAnimationFrame(stepSmoothing);
+    }
+  }, [clampView, commitZoom, viewForZoomAt]);
+
+  const startSmoothing = useCallback(() => {
+    if (smoothRef.current.frame === null) smoothRef.current.frame = requestAnimationFrame(stepSmoothing);
+  }, [stepSmoothing]);
 
   const zoomAtPoint = useCallback(
     (factor: number, clientX?: number, clientY?: number, { animate = false }: { animate?: boolean } = {}) => {
@@ -312,10 +408,10 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
       markInteracting();
     };
 
-    const panBy = (dx: number, dy: number) => {
-      const view = viewRef.current;
-      viewRef.current = clampView({ zoom: view.zoom, x: view.x + dx, y: view.y + dy });
-      scheduleRender();
+    cancelGestureRef.current = () => {
+      pointers.clear();
+      suppressClick = false;
+      if (gesture) endGesture();
     };
 
     const startPinch = () => {
@@ -476,21 +572,41 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
     const onWheel = (e: WheelEvent) => {
       // The canvas owns wheel input inside its bounds: no page scroll and no browser zoom.
       e.preventDefault();
-      cancelAnimation();
+      if (tweenRef.current !== null) {
+        cancelAnimationFrame(tweenRef.current);
+        tweenRef.current = null;
+      }
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? sizeRef.current.height || 800 : 1;
       const dx = e.deltaX * unit;
       const dy = e.deltaY * unit;
+      const smooth = smoothRef.current;
+      const smoothed = isNotchedWheel(e) && !prefersReducedMotion();
+      if (!smoothed) stopSmoothing();
 
       if (e.ctrlKey || e.metaKey) {
         // Ctrl/Cmd + wheel, and trackpad pinch (reported as ctrl + wheel), zoom at the pointer.
         const delta = Math.max(-MAX_WHEEL_ZOOM_DELTA, Math.min(MAX_WHEEL_ZOOM_DELTA, dy));
-        zoomAtPoint(Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY), e.clientX, e.clientY);
-      } else if (e.shiftKey && dx === 0) {
-        // Shift + vertical wheel scrolls horizontally (mouse users).
-        panBy(-dy, 0);
+        const factor = Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY);
+        if (smoothed) {
+          const local = toLocalPoint(e.clientX, e.clientY);
+          smooth.zoomTarget = clampZoom((smooth.zoomTarget ?? viewRef.current.zoom) * factor);
+          smooth.anchorX = local.x;
+          smooth.anchorY = local.y;
+          startSmoothing();
+        } else {
+          zoomAtPoint(factor, e.clientX, e.clientY);
+        }
       } else {
-        // Plain wheel / two-finger trackpad scroll pans in both axes.
-        panBy(-dx, -dy);
+        // Shift + vertical wheel scrolls horizontally (mouse users); otherwise pan in both axes.
+        const panX = e.shiftKey && dx === 0 ? -dy : -dx;
+        const panY = e.shiftKey && dx === 0 ? 0 : -dy;
+        if (smoothed) {
+          smooth.panX += panX;
+          smooth.panY += panY;
+          startSmoothing();
+        } else {
+          panBy(panX, panY);
+        }
       }
       markInteracting();
     };
@@ -628,9 +744,22 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
       window.removeEventListener('keyup', onWindowKeyUp, true);
       window.removeEventListener('blur', onWindowBlur);
       if (idleTimer !== null) clearTimeout(idleTimer);
+      cancelGestureRef.current = () => undefined;
       el.classList.remove('is-panning', 'is-space-pan', 'is-interacting');
     };
-  }, [options.containerRef, cancelAnimation, clampView, commitZoom, scheduleRender, viewForZoomAt, zoomAtPoint]);
+  }, [
+    options.containerRef,
+    cancelAnimation,
+    clampView,
+    commitZoom,
+    panBy,
+    scheduleRender,
+    startSmoothing,
+    stopSmoothing,
+    toLocalPoint,
+    viewForZoomAt,
+    zoomAtPoint,
+  ]);
 
   // Cancel any outstanding frame, animation or pending zoom commit on unmount.
   useEffect(() => {
@@ -640,6 +769,8 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
       }
       if (tweenRef.current !== null) cancelAnimationFrame(tweenRef.current);
       if (commitTimerRef.current !== null) clearTimeout(commitTimerRef.current);
+      if (smoothRef.current.frame !== null) cancelAnimationFrame(smoothRef.current.frame);
+      smoothRef.current.frame = null;
       frameRef.current = null;
       tweenRef.current = null;
       commitTimerRef.current = null;
@@ -654,7 +785,10 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions): Canvas
       zoomAtPoint,
       syncExternalZoom,
       renderNow,
+      clientToWorld,
+      panBy,
+      cancelPointerGesture: () => cancelGestureRef.current(),
     }),
-    [setView, zoomAtPoint, syncExternalZoom, renderNow]
+    [setView, zoomAtPoint, syncExternalZoom, renderNow, clientToWorld, panBy]
   );
 }

@@ -417,7 +417,8 @@
 
 .ljv-lane-track {
   position: absolute;
-  top: 0;
+  /* Same origin as the lane-header track: the bottom edge of the rail title bar. */
+  top: var(--ljv-rail-top-bar-height, 36px);
   left: 0;
   right: 0;
 }
@@ -427,6 +428,8 @@
   left: 0;
   right: 0;
   border-bottom: 1px solid var(--ljv-border-subtle);
+  /* Only the drop-target state change is animated; geometry is written per frame. */
+  transition: background-color var(--ljv-duration-fast) ease;
 }
 
 .ljv-lane-band.is-odd {
@@ -447,10 +450,36 @@
   top: 0;
   bottom: 0;
   z-index: 15;
+  /* Title bar on top, clipped lane-header viewport below: two separate regions. */
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background-color: var(--ljv-bg-surface);
   border-right: 1px solid var(--ljv-border-default);
   box-shadow: var(--ljv-shadow-rail);
+}
+
+.ljv-rail-top-bar {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 var(--ljv-rail-top-bar-height, 36px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: var(--ljv-rail-top-bar-height, 36px);
+  padding: 0 8px 0 12px;
+  background-color: var(--ljv-bg-surface);
+  border-bottom: 1px solid var(--ljv-border-subtle);
+}
+
+/* Lane-header viewport: starts exactly at the title bar's bottom edge and clips the
+   transformed header track, so headers can never render inside the title region. */
+.ljv-rail-lanes {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ljv-rail-track {
@@ -458,22 +487,6 @@
   top: 0;
   left: 0;
   right: 0;
-}
-
-.ljv-rail-top-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  height: 36px;
-  padding: 0 8px 0 12px;
-  background-color: var(--ljv-bg-surface);
-  border-bottom: 1px solid var(--ljv-border-subtle);
 }
 
 .ljv-pinned-header-rail.is-collapsed .ljv-rail-top-bar {
@@ -1127,6 +1140,117 @@
   height: 28px;
   background-color: var(--ljv-bg-card);
   border: 1px solid var(--ljv-border-subtle);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Moving stages between swimlanes (opt-in)
+   ========================================================================== */
+
+/* Draggable stages advertise that they can be picked up; a click still selects. */
+.ljv-stage-card[data-ljv-draggable],
+.ljv-stage-tile[data-ljv-draggable] {
+  cursor: grab;
+}
+
+/* The lifted stage tracks the pointer 1:1: no transitions while moving. */
+.ljv-stage-card.is-dragging,
+.ljv-stage-tile.is-dragging {
+  z-index: 40;
+  scale: 1.02;
+  transition: none;
+  will-change: transform;
+}
+
+.ljv-stage-card.is-dragging {
+  border-color: var(--ljv-accent-primary);
+  box-shadow: var(--ljv-shadow-drag);
+}
+
+.ljv-stage-tile.is-dragging .ljv-tile-shape {
+  border-color: var(--ljv-accent-primary);
+  box-shadow: var(--ljv-shadow-drag);
+}
+
+/* After release the stage glides into its laid-out slot (or back to where it came from). */
+.ljv-stage-card.is-settling,
+.ljv-stage-tile.is-settling {
+  z-index: 30;
+  transition: transform 200ms var(--ljv-ease-out);
+}
+
+.ljv-canvas-scroll.is-dragging-item,
+.ljv-canvas-scroll.is-dragging-item * {
+  cursor: grabbing !important;
+}
+
+/* Other items must not react to hover while something is being carried. */
+.ljv-canvas-scroll.is-dragging-item .ljv-stage-card:not(.is-dragging),
+.ljv-canvas-scroll.is-dragging-item .ljv-stage-tile:not(.is-dragging),
+.ljv-canvas-scroll.is-dragging-item .ljv-rail-lanes {
+  pointer-events: none;
+}
+
+/* Outside every swimlane: releasing here cancels the move. */
+.ljv-canvas-scroll.is-drop-invalid,
+.ljv-canvas-scroll.is-drop-invalid * {
+  cursor: not-allowed !important;
+}
+
+.ljv-canvas-scroll.is-drop-invalid .is-dragging {
+  opacity: 0.72;
+}
+
+.ljv-lane-band.is-drop-target {
+  background-color: var(--ljv-accent-soft);
+}
+
+.ljv-lane-header.is-drop-target {
+  border-color: var(--ljv-accent-primary);
+  background-color: var(--ljv-accent-soft);
+}
+
+/* Snap preview: where the stage will land in the target lane (its column never changes). */
+.ljv-drop-slot {
+  position: absolute;
+  z-index: 11;
+  border: 2px dashed var(--ljv-accent-primary);
+  border-radius: var(--ljv-radius-card);
+  background-color: var(--ljv-accent-soft);
+  pointer-events: none;
+}
+
+.ljv-drop-slot[hidden] {
+  display: none;
+}
+
+/* Details drawer: single-pointer alternative to dragging */
+.ljv-move-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ljv-move-label {
+  font-size: var(--ljv-font-size-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ljv-text-dim);
+}
+
+.ljv-move-select {
+  flex: 1 1 auto;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--ljv-font-size-sm);
+  color: var(--ljv-text-primary);
+  background-color: var(--ljv-bg-surface);
+  border: 1px solid var(--ljv-border-default);
   border-radius: 8px;
   cursor: pointer;
 }
