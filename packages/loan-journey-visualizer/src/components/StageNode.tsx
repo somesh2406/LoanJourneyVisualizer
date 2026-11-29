@@ -63,6 +63,11 @@ export interface StageNodeProps {
   onSelectStage: (stage: StageDefinition) => void;
   onSelectActivity: (stage: StageDefinition, activity: ActivityDefinition) => void;
   onToggleExpandStage: (stageId: string) => void;
+  /**
+   * When provided the stage can be moved between swimlanes: it becomes a drag handle and
+   * Alt+ArrowUp / Alt+ArrowDown move it to the adjacent lane (keyboard alternative).
+   */
+  onMoveByKeyboard?: (stage: StageDefinition, direction: -1 | 1) => void;
 }
 
 function activateOnKey(e: React.KeyboardEvent, action: () => void) {
@@ -148,6 +153,7 @@ export const StageNode = memo(function StageNode({
   onSelectStage,
   onSelectActivity,
   onToggleExpandStage,
+  onMoveByKeyboard,
 }: StageNodeProps) {
   const meta = STATUS_META[status] ?? STATUS_META.PENDING;
   const subCount = stage.subActivities?.length ?? 0;
@@ -214,20 +220,32 @@ export const StageNode = memo(function StageNode({
       />
     ) : null;
 
+  const movable = !!onMoveByKeyboard;
   const common = {
     id: `ljv-stage-node-${stage.id}`,
     'data-ljv-item': '',
+    'data-ljv-stage-id': stage.id,
+    'data-ljv-draggable': movable ? '' : undefined,
     'data-status': meta.className,
     className,
     style: { left: `${x}px`, top: `${y}px`, width: `${width}px` },
     onClick: select,
     onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.target === e.currentTarget) activateOnKey(e, select);
+      if (e.target !== e.currentTarget) return;
+      if (movable && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        e.stopPropagation();
+        onMoveByKeyboard?.(stage, e.key === 'ArrowUp' ? -1 : 1);
+        return;
+      }
+      activateOnKey(e, select);
     },
     role: 'button',
     tabIndex: 0,
     'aria-label': `Step ${index + 1}: ${stage.name}, Status ${status}${isCurrent ? ', current stage' : ''}`,
     'aria-pressed': isSelected,
+    'aria-keyshortcuts': movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined,
+    'aria-roledescription': movable ? 'movable stage' : undefined,
   } as const;
 
   if (tier === 'mini') {

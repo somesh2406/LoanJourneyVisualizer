@@ -14,13 +14,18 @@ import {
   Layers,
   FileCheck,
 } from 'lucide-react';
-import { ProcessStatus, SelectedItemDetails, ClarificationCycle, JourneyDefinition } from '../types';
+import { ProcessStatus, SelectedItemDetails, ClarificationCycle, JourneyDefinition, StageDefinition } from '../types';
 
 export interface DetailsModalProps {
   selectedItem: SelectedItemDetails | null;
   onClose: () => void;
   clarificationHistory?: ClarificationCycle[];
   journey?: JourneyDefinition;
+  /**
+   * When provided, stage details include a "Swimlane" control that moves the stage to another
+   * lane: the single-pointer alternative to drag-and-drop (WCAG 2.2 SC 2.5.7).
+   */
+  onMoveStage?: (stage: StageDefinition, toSwimlaneId: string) => void;
 }
 
 export const DetailsModal: React.FC<DetailsModalProps> = ({
@@ -28,6 +33,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({
   onClose,
   clarificationHistory,
   journey,
+  onMoveStage,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -331,6 +337,23 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({
           </div>
 
           {/* Business Role & System Metadata */}
+          {isStage && onMoveStage && journey && journey.swimlanes.length > 1 && (
+            <label className="ljv-modal-card ljv-move-control">
+              <span className="ljv-move-label">Swimlane</span>
+              <select
+                className="ljv-move-select"
+                value={selectedItem.stageDef.swimlane}
+                onChange={(e) => onMoveStage(selectedItem.stageDef, e.target.value)}
+              >
+                {journey.swimlanes.map((lane) => (
+                  <option key={lane.id} value={lane.id}>
+                    {lane.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="ljv-modal-card">
               <span style={{ fontSize: '0.625rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--ljv-text-dim)' }}>

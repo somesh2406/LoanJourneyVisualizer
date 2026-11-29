@@ -95,6 +95,7 @@
   --ljv-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 36px -16px rgba(0, 0, 0, 0.8);
   --ljv-shadow-overlay: 0 18px 44px -14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.06);
   --ljv-shadow-rail: 8px 0 24px -16px rgba(0, 0, 0, 0.8);
+  --ljv-shadow-drag: 0 24px 48px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(148, 163, 184, 0.12);
 
   /* Shape */
   --ljv-radius-card: 14px;
@@ -181,6 +182,7 @@
   --ljv-shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 16px 32px -16px rgba(15, 23, 42, 0.32);
   --ljv-shadow-overlay: 0 16px 40px -16px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(15, 23, 42, 0.05);
   --ljv-shadow-rail: 8px 0 24px -18px rgba(15, 23, 42, 0.35);
+  --ljv-shadow-drag: 0 22px 44px -14px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 /* `theme="auto"`: dark by default (above), light when the OS prefers it.
@@ -250,5 +252,6 @@
     --ljv-shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 16px 32px -16px rgba(15, 23, 42, 0.32);
     --ljv-shadow-overlay: 0 16px 40px -16px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(15, 23, 42, 0.05);
     --ljv-shadow-rail: 8px 0 24px -18px rgba(15, 23, 42, 0.35);
+    --ljv-shadow-drag: 0 22px 44px -14px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.06);
   }
 }

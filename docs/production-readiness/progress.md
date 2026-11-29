@@ -1,8 +1,51 @@
 # Production-Readiness Progress
 
 ## Current phase
-Phase 1: Canvas UX transformation (visual design, responsive canvas, interaction). **Complete** (2026-11-29), uncommitted.
-Phase 0 (read-only discovery) is complete; see `audit.md`.
+Phase 2: swimlane header overlap fix + canvas interaction / item-drag UX. **Complete** (2026-11-29), uncommitted on `prod-readiness`.
+Phase 1 is committed as `9c01e8f`. Phase 0 (read-only discovery) is complete; see `audit.md`.
+
+## Phase 2: Rail overlap fix and interaction UX
+
+### Root cause of the header overlap (verified)
+- Lane headers lived in a transformed track inside the same positioned box as the title bar. The rail's `overflow: hidden` clipped only at its outer edge, so headers translated upward physically occupied the title-bar region.
+- In Phase 1 they were hidden only by painting order (`z-index: 2` and an opaque bar). In the original code, nothing hid them at all.
+- Measured on the committed HEAD: 315 of 324 hit-test samples inside the title bar landed on a lane header. After the fix: 0 of 324.
+
+### Fix
+- The rail is now a flex column: a fixed-height title bar in normal flow, then a `.ljv-rail-lanes` viewport with `overflow: hidden`.
+- The bar height has one source of truth. `RAIL_TOP_BAR_HEIGHT` (TS) is written to `--ljv-rail-top-bar-height` on the canvas, and the CSS uses that variable.
+- The band track and the header track share one origin (the bar's bottom edge) and one transform (`laneTrackTransform(view.y)`).
+- Header and band boxes come from the pure helpers in `layout/laneGeometry.ts`, so alignment holds by construction, with a 4 px designed inset and no compensation offsets.
+
+### Interaction work
+- **Research:** Figma/FigJam, Miro, React Flow, dnd-kit, Atlassian Pragmatic DnD, WCAG 2.5.7. The Phase 1 navigation model already matches the consensus, so it was kept.
+- **Notched mouse wheel:** pan and Ctrl+wheel zoom are now spread over a few frames (exact totals, cursor anchor held on every frame). Trackpad deltas stay immediate.
+- **Opt-in stage moving between swimlanes** (`onStageMove`; default off, so no behaviour change unless used):
+  - Mouse pick-up after 4 px; touch long-press of 250 ms with 5 px tolerance; a swipe still pans.
+  - The lifted stage tracks the pointer 1:1. The target lane is highlighted, a snap slot previews the landing spot, and the view auto-pans inside the edge zones.
+  - Escape, pointer cancel, window blur, and release outside a lane all cancel.
+  - A FLIP settle animates the stage after the drop, both for accepted and for rejected moves.
+- **Alternatives:** Alt+↑/↓ on the keyboard, and a "Swimlane" select in the details drawer (the WCAG 2.5.7 single-pointer alternative).
+- **New public API (additive):** `LoanJourneyVisualizerProps.onStageMove`, `StageMoveEvent`, `JourneyCanvasProps.onStageMove`, `DetailsModalProps.onMoveStage`.
+
+### Verification (actual)
+| Check | Result |
+|---|---|
+| SDK strict `tsc` (mirror) | PASS |
+| SDK vitest (mirror, temporary jsdom config) | 50/51. The 19 new tests pass; the only failure is the existing Legend test |
+| SDK `vite build` + dts (mirror) | PASS |
+| Root `npm run lint` (repo) | PASS |
+| Browser suite: rail + drag (headless Chromium, 53 checks) | 53/53 |
+| Browser suite: Phase 1 regressions (44 checks) | 44/44 |
+
+The browser suites and harness live in the session scratchpad; the repo has no browser test infrastructure yet.
+
+### Remaining
+- Not verified: real Safari / iOS / Firefox, physical trackpads, and screen readers.
+- SDK tooling (D2/D3) is still not in the manifest.
+- The browser e2e suite is not in the repo.
+
+## Phase 1: Canvas UX transformation
 
 ## Phase 1: Canvas UX transformation
 

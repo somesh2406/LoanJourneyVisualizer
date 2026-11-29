@@ -28,6 +28,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
   detailsMode = 'modal',
   initialSelectedId,
   onStageSelect,
+  onStageMove,
   onActivitySelect,
   onSelectionChange,
   errorFallback,
@@ -148,6 +149,14 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
       onSelectionChange?.(item);
     },
     [data?.instance, onActivitySelect, onSelectionChange]
+  );
+
+  const handleMoveFromDetails = useCallback(
+    (stage: StageDefinition, toSwimlaneId: string) => {
+      if (toSwimlaneId === stage.swimlane) return;
+      onStageMove?.({ stage, fromSwimlaneId: stage.swimlane, toSwimlaneId, source: 'details' });
+    },
+    [onStageMove]
   );
 
   const handleCloseModal = useCallback(() => {
@@ -341,6 +350,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
           containerHeight={containerDimensions.height}
           fitTrigger={fitTrigger}
           resetViewTrigger={resetViewTrigger}
+          onStageMove={onStageMove}
           instanceId={instanceId}
         />
       )}
@@ -352,6 +362,7 @@ export const LoanJourneyVisualizer: React.FC<LoanJourneyVisualizerProps> = ({
           onClose={handleCloseModal}
           clarificationHistory={data.instance.clarificationHistory}
           journey={data.journey}
+          onMoveStage={onStageMove && !isCompactMode ? handleMoveFromDetails : undefined}
         />
       )}
     </div>

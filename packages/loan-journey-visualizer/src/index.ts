@@ -38,6 +38,7 @@ export type {
   ValidationResult,
   SelectedItemDetails,
   LoanJourneyVisualizerProps,
+  StageMoveEvent,
 } from './types';
 
 // Fixtures
