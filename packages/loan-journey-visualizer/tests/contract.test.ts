@@ -1,139 +1,148 @@
-import { describe, it, expect } from 'vitest';
-import { validateLoanJourneyData } from '../src/schema/validator';
-import {
-  validStandardJourney,
-  validSentBackJourney,
-  validRejectedJourney,
-  validMinimalJourney,
-} from '../src/fixtures';
+import { describe, expect, it } from 'vitest';
+import { assertJourneyData, JourneyValidationError, validateJourneyData } from '../src/core/validation/validate';
+import { journeyFixtures, scenarioActiveUnderwriting, scenarioSentBack } from '../src/fixtures';
+import type { JourneyData } from '../src/core/contract/types';
 
-describe('Loan Journey Contract Validator', () => {
-  it('validates a standard in-progress journey successfully', () => {
-    const result = validateLoanJourneyData(validStandardJourney);
-    expect(result.isValid).toBe(true);
-    expect(result.errors).toHaveLength(0);
+const clone = (d: JourneyData): any => JSON.parse(JSON.stringify(d));
+const codes = (input: unknown) => validateJourneyData(input).errors.map((e) => `${e.code}@${e.path}`);
+
+describe('validateJourneyData', () => {
+  it.each(journeyFixtures.map((f) => [f.id, f.data] as const))('accepts fixture %s', (_id, data) => {
+    const r = validateJourneyData(data);
+    expect(r.errors).toEqual([]);
+    expect(r.valid).toBe(true);
+    expect(r.data).toBe(data);
   });
 
-  it('validates a sent-back journey with clarification loops successfully', () => {
-    const result = validateLoanJourneyData(validSentBackJourney);
-    expect(result.isValid).toBe(true);
-    expect(result.errors).toHaveLength(0);
+  it('never throws on hostile input', () => {
+    for (const bad of [null, undefined, 42, 'x', [], { definition: null }, { definition: { lanes: [null], stages: [null, 1] } }, { execution: { events: [null, { sequence: 'a' }] } }]) {
+      expect(() => validateJourneyData(bad)).not.toThrow();
+      expect(validateJourneyData(bad).valid).toBe(false);
+    }
   });
 
-  it('validates a rejected journey successfully', () => {
-    const result = validateLoanJourneyData(validRejectedJourney);
-    expect(result.isValid).toBe(true);
-    expect(result.errors).toHaveLength(0);
+  it('reports missing required properties with paths', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    delete d.definition.stages[0].laneId;
+    delete d.execution.instanceId;
+    expect(codes(d)).toEqual(expect.arrayContaining(['required@/definition/stages/0/laneId', 'required@/execution/instanceId']));
   });
 
-  it('validates a minimal 2-stage journey successfully', () => {
-    const result = validateLoanJourneyData(validMinimalJourney);
-    expect(result.isValid).toBe(true);
-    expect(result.errors).toHaveLength(0);
+  it('rejects unknown status values unless declared', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.execution.stageStates[0].status = 'ON_HOLD';
+    expect(codes(d)).toContain('reference@/execution/stageStates/0/status');
+    d.definition.statuses = [{ id: 'ON_HOLD', label: 'On hold', tone: 'warning' }];
+    expect(validateJourneyData(d).valid).toBe(true);
+    d.execution.stageStates[0].status = 'on hold';
+    expect(codes(d)).toContain('format@/execution/stageStates/0/status');
   });
 
-  it('rejects null and non-object inputs', () => {
-    expect(validateLoanJourneyData(null).isValid).toBe(false);
-    expect(validateLoanJourneyData(undefined).isValid).toBe(false);
-    expect(validateLoanJourneyData('random string').isValid).toBe(false);
-    expect(validateLoanJourneyData([]).isValid).toBe(false);
+  it('detects duplicate identifiers and sequence numbers', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.definition.stages[1].id = d.definition.stages[0].id;
+    d.execution.events[1].id = d.execution.events[0].id;
+    d.execution.events[2].sequence = d.execution.events[3].sequence;
+    const c = codes(d);
+    expect(c).toContain('duplicate@/definition/stages/1/id');
+    expect(c).toContain('duplicate@/execution/events/1/id');
+    expect(c).toContain('duplicate@/execution/events/3/sequence');
   });
 
-  it('rejects missing or unsupported schemaVersion', () => {
-    const noVersion = { ...validMinimalJourney, schemaVersion: undefined };
-    const res1 = validateLoanJourneyData(noVersion);
-    expect(res1.isValid).toBe(false);
-    expect(res1.errors.some((e) => e.code === 'MISSING_REQUIRED_FIELD')).toBe(true);
-
-    const badVersion = { ...validMinimalJourney, schemaVersion: '2.0.0' };
-    const res2 = validateLoanJourneyData(badVersion);
-    expect(res2.isValid).toBe(false);
-    expect(res2.errors.some((e) => e.code === 'INVALID_SCHEMA_VERSION')).toBe(true);
+  it('detects broken relationships', () => {
+    const d = clone(scenarioSentBack);
+    d.definition.stages[0].laneId = 'nope';
+    d.definition.stages[0].systemId = 'nope';
+    d.execution.events[0].stageId = 'ghost';
+    d.execution.events[5].activityId = 'not_in_stage';
+    d.execution.events[8].reworkCycleId = 'rc-missing';
+    d.execution.reworkCycles[0].returnTo = { laneId: 'void' };
+    d.execution.current.activityId = 'uw_unknown';
+    const c = codes(d);
+    expect(c).toEqual(
+      expect.arrayContaining([
+        'reference@/definition/stages/0/laneId',
+        'reference@/definition/stages/0/systemId',
+        'reference@/execution/events/0/stageId',
+        'reference@/execution/events/5/activityId',
+        'reference@/execution/events/8/reworkCycleId',
+        'reference@/execution/reworkCycles/0/returnTo/laneId',
+        'reference@/execution/current/activityId',
+      ]),
+    );
   });
 
-  it('rejects empty swimlanes or stages collections', () => {
-    const emptyLanes = JSON.parse(JSON.stringify(validMinimalJourney));
-    emptyLanes.journey.swimlanes = [];
-    const res1 = validateLoanJourneyData(emptyLanes);
-    expect(res1.isValid).toBe(false);
-    expect(res1.errors.some((e) => e.code === 'EMPTY_COLLECTION')).toBe(true);
-
-    const emptyStages = JSON.parse(JSON.stringify(validMinimalJourney));
-    emptyStages.journey.stages = [];
-    const res2 = validateLoanJourneyData(emptyStages);
-    expect(res2.isValid).toBe(false);
-    expect(res2.errors.some((e) => e.code === 'EMPTY_COLLECTION')).toBe(true);
+  it('requires ISO 8601 timestamps with an offset', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.execution.events[0].timestamp = '2026-11-24T09:32:00';
+    d.execution.events[1].timestamp = '14:15 PM';
+    d.execution.stageStates[0].completedAt = '2026-11-24T08:00:00+05:30'; // before startedAt
+    const c = codes(d);
+    expect(c).toContain('format@/execution/events/0/timestamp');
+    expect(c).toContain('format@/execution/events/1/timestamp');
+    expect(c).toContain('order@/execution/stageStates/0/completedAt');
   });
 
-  it('detects duplicate swimlane and stage IDs', () => {
-    const dupLanes = JSON.parse(JSON.stringify(validMinimalJourney));
-    dupLanes.journey.swimlanes.push({
-      id: 'ops', // duplicate
-      title: 'Duplicate Ops',
-      roleDescription: 'test',
-      badge: 'Dup',
-      accentColor: '#123456',
-    });
-    const res1 = validateLoanJourneyData(dupLanes);
-    expect(res1.isValid).toBe(false);
-    expect(res1.errors.some((e) => e.code === 'DUPLICATE_ID')).toBe(true);
-
-    const dupStages = JSON.parse(JSON.stringify(validMinimalJourney));
-    dupStages.journey.stages.push({
-      id: 'stage_init', // duplicate
-      name: 'Dup Init',
-      shortCode: 'DUP',
-      swimlane: 'ops',
-      defaultSystem: 'web_portal',
-      description: 'test',
-      order: 3,
-    });
-    const res2 = validateLoanJourneyData(dupStages);
-    expect(res2.isValid).toBe(false);
-    expect(res2.errors.some((e) => e.code === 'DUPLICATE_ID')).toBe(true);
+  it('accepts missing optional information and empty journeys', () => {
+    const minimal = {
+      schemaVersion: '2.0',
+      definition: { id: 'p', name: 'P', version: '1', lanes: [{ id: 'l', name: 'L' }], stages: [{ id: 's', name: 'S', laneId: 'l' }] },
+      execution: { instanceId: 'i', status: 'PENDING', events: [] },
+    };
+    expect(validateJourneyData(minimal)).toMatchObject({ valid: true, warnings: [] });
   });
 
-  it('detects unresolved swimlane references in stages', () => {
-    const badLaneStage = JSON.parse(JSON.stringify(validMinimalJourney));
-    badLaneStage.journey.stages[0].swimlane = 'non_existent_lane';
-    const res = validateLoanJourneyData(badLaneStage);
-    expect(res.isValid).toBe(false);
-    expect(res.errors.some((e) => e.code === 'UNRESOLVED_REFERENCE')).toBe(true);
+  it('rejects empty lanes or stages', () => {
+    const d = { schemaVersion: '2.0', definition: { id: 'p', name: 'P', version: '1', lanes: [], stages: [] }, execution: { instanceId: 'i', status: 'PENDING', events: [] } };
+    expect(codes(d)).toEqual(expect.arrayContaining(['range@/definition/lanes', 'range@/definition/stages']));
   });
 
-  it('detects invalid status values', () => {
-    const badStatus = JSON.parse(JSON.stringify(validMinimalJourney));
-    badStatus.instance.overallStatus = 'UNKNOWN_STATUS';
-    const res1 = validateLoanJourneyData(badStatus);
-    expect(res1.isValid).toBe(false);
-    expect(res1.errors.some((e) => e.code === 'INVALID_STATUS')).toBe(true);
-
-    const badStageStatus = JSON.parse(JSON.stringify(validMinimalJourney));
-    badStageStatus.instance.stageInstances['stage_init'].status = 'INVALID_STAGE_STATUS';
-    const res2 = validateLoanJourneyData(badStageStatus);
-    expect(res2.isValid).toBe(false);
-    expect(res2.errors.some((e) => e.code === 'INVALID_STATUS')).toBe(true);
+  it('warns (does not fail) on unknown metadata', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.execution.customerSegment = 'SME';
+    d.definition.stages[0].x_internal = 1;
+    const r = validateJourneyData(d);
+    expect(r.valid).toBe(true);
+    expect(r.warnings.map((w) => w.path)).toEqual(['/definition/stages/0/x_internal', '/execution/customerSegment']);
   });
 
-  it('detects unresolved currentStageId and currentActivityId', () => {
-    const badCurrent = JSON.parse(JSON.stringify(validMinimalJourney));
-    badCurrent.instance.currentStageId = 'unknown_stage_id';
-    const res = validateLoanJourneyData(badCurrent);
-    expect(res.isValid).toBe(false);
-    expect(res.errors.some((e) => e.code === 'UNRESOLVED_REFERENCE')).toBe(true);
+  it('handles schema version compatibility', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.schemaVersion = '2.3';
+    expect(validateJourneyData(d)).toMatchObject({ valid: true });
+    expect(validateJourneyData(d).warnings[0]?.code).toBe('version');
+    d.schemaVersion = '1.0.0';
+    expect(codes(d)).toContain('version@/schemaVersion');
+    d.schemaVersion = '3.0';
+    expect(codes(d)).toContain('version@/schemaVersion');
   });
 
-  it('detects invalid tokens in actualPath', () => {
-    const badPath = JSON.parse(JSON.stringify(validMinimalJourney));
-    badPath.instance.actualPath.push('unknown_stage_token');
-    const res1 = validateLoanJourneyData(badPath);
-    expect(res1.isValid).toBe(false);
-    expect(res1.errors.some((e) => e.code === 'UNRESOLVED_REFERENCE')).toBe(true);
+  it('rejects unsafe lane accents', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    for (const accent of ['url(https://x.test/a.png)', 'var(--x)', 'red; background: url(x)', 'expression(alert(1))', 'rgb(calc(1),0,0)']) {
+      d.definition.lanes[0].accent = accent;
+      expect(codes(d)).toContain('format@/definition/lanes/0/accent');
+    }
+    for (const accent of ['#fff', '#a1b2c3', 'rgb(10 20 30)', 'hsl(210 50% 40%)', 'oklch(0.7 0.1 250)']) {
+      d.definition.lanes[0].accent = accent;
+      expect(validateJourneyData(d).valid).toBe(true);
+    }
+  });
 
-    const badSubToken = JSON.parse(JSON.stringify(validStandardJourney));
-    badSubToken.instance.actualPath.push('credit_underwriting:non_existent_act');
-    const res2 = validateLoanJourneyData(badSubToken);
-    expect(res2.isValid).toBe(false);
-    expect(res2.errors.some((e) => e.code === 'UNRESOLVED_REFERENCE')).toBe(true);
+  it('accepts repeated execution, rework and branching payloads', () => {
+    for (const id of ['repeated', 'sent-back', 'fast-track']) {
+      expect(validateJourneyData(journeyFixtures.find((f) => f.id === id)!.data).valid).toBe(true);
+    }
+  });
+
+  it('assertJourneyData throws a typed error', () => {
+    expect(() => assertJourneyData({})).toThrow(JourneyValidationError);
+    expect(assertJourneyData(scenarioActiveUnderwriting)).toBe(scenarioActiveUnderwriting);
+  });
+
+  it('bounds the number of reported errors', () => {
+    const d = clone(scenarioActiveUnderwriting);
+    d.execution.events = Array.from({ length: 2000 }, () => ({}));
+    expect(validateJourneyData(d).errors.length).toBeLessThanOrEqual(500);
   });
 });

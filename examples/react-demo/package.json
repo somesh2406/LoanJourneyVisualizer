@@ -1,0 +1,32 @@
+{
+  "name": "loan-journey-visualizer-showcase",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Showcase app that consumes the packed @loan-journey-visualizer/sdk tarball exactly as an external host would.",
+  "scripts": {
+    "sdk:pack": "cd ../../packages/loan-journey-visualizer && npm run build && npm pack --pack-destination ../../examples/react-demo/vendor",
+    "sdk:install": "rm -rf node_modules/@loan-journey-visualizer && npm install --no-audit --no-fund ./vendor/loan-journey-visualizer-sdk-2.0.0.tgz",
+    "setup": "npm run sdk:pack && npm run sdk:install",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "perf": "node scripts/perf.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.1",
+    "@loan-journey-visualizer/sdk": "file:vendor/loan-journey-visualizer-sdk-2.0.0.tgz",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7"
+  }
+}

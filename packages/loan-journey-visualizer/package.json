@@ -1,8 +1,11 @@
 {
   "name": "@loan-journey-visualizer/sdk",
-  "version": "1.0.0",
-  "description": "Production-ready React visualization SDK for loan origination journeys, stages, swimlanes, and animated execution replay.",
+  "version": "2.0.0",
+  "description": "React visualization SDK for business-process journeys: swimlanes, execution paths, rework loops, rejection, replay and journey insights. Loan origination is the first supported domain.",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,33 +15,81 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./style.css": "./dist/style.css"
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core.js",
+      "default": "./dist/core.js"
+    },
+    "./fixtures": {
+      "types": "./dist/fixtures/index.d.ts",
+      "import": "./dist/fixtures.js",
+      "default": "./dist/fixtures.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./schema.json": "./schema/journey-data.schema.json",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "README.md"
+    "schema",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
-    "build": "vite build",
-    "test": "vitest run"
+    "build": "npm run clean && vite build && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "schema": "node scripts/generate-schema.mjs",
+    "schema:check": "node scripts/generate-schema.mjs --check",
+    "styles": "node scripts/styles/generate.mjs",
+    "styles:check": "node scripts/styles/generate.mjs --check",
+    "size": "node scripts/size-report.mjs",
+    "ssr:check": "node scripts/ssr-check.mjs",
+    "verify": "npm run typecheck && npm run schema:check && npm run styles:check && npm test && npm run build && npm run ssr:check && npm run size"
   },
   "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
   },
-  "dependencies": {
-    "lucide-react": "^0.546.0"
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "jsdom": "^25.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ts-json-schema-generator": "^2.3.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=18.18"
   },
   "keywords": [
     "react",
-    "loan-journey",
-    "fintech",
-    "origination",
-    "visualization",
+    "process-visualization",
+    "journey",
     "swimlanes",
     "workflow",
     "replay",
+    "loan-origination",
+    "fintech",
     "banking"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/somesh2406/LoanJourneyVisualizer.git",
+    "directory": "packages/loan-journey-visualizer"
+  },
   "license": "Apache-2.0"
 }

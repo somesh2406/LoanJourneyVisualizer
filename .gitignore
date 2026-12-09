@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# packed SDK tarballs (examples consume a local `npm pack`)
+*.tgz
+# Playwright output
+test-results/
+playwright-report/

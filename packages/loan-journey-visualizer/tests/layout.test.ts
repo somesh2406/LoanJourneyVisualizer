@@ -1,92 +1,80 @@
-import { describe, it, expect } from 'vitest';
-import { LayoutEngine } from '../src/layout/layoutEngine';
-import { standardProcessDefinition, validMinimalJourney } from '../src/fixtures';
+import { describe, expect, it } from 'vitest';
+import { buildJourneyModel } from '../src/core/model/model';
+import { GEOMETRY, layoutJourney } from '../src/core/layout/layout';
+import { createLargeJourney, scenarioActiveUnderwriting, scenarioOnboarding, scenarioRejected, scenarioRepeatedExecution, scenarioSentBack } from '../src/fixtures';
 
-describe('LayoutEngine', () => {
-  it('computes positive dimensions and coordinates for standard process definition', () => {
-    const engine = new LayoutEngine(standardProcessDefinition);
-    const dims = engine.getDimensions();
+const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-    expect(dims.totalWidth).toBeGreaterThan(1500);
-    expect(dims.totalHeight).toBeGreaterThan(600);
-
-    const stage0 = engine.getStageCoordinates(0, 'field_officer');
-    const stage1 = engine.getStageCoordinates(1, 'field_officer');
-    const stage5 = engine.getStageCoordinates(5, 'credit_manager');
-
-    expect(stage1.x).toBeGreaterThan(stage0.x);
-    expect(stage5.y).toBeGreaterThan(stage0.y);
+describe('layout engine', () => {
+  it('is deterministic', () => {
+    const m = buildJourneyModel(scenarioSentBack);
+    const a = layoutJourney(m, new Set(['credit_underwriting']));
+    const b = layoutJourney(m, new Set(['credit_underwriting']));
+    expect(JSON.stringify([...a.stages], null, 0)).toBe(JSON.stringify([...b.stages]));
+    expect(a.paths.map((p) => p.d)).toEqual(b.paths.map((p) => p.d));
   });
 
-  it('adjusts swimlane bounds when a stage is expanded', () => {
-    const unexpanded = new LayoutEngine(standardProcessDefinition, {});
-    const expanded = new LayoutEngine(standardProcessDefinition, { credit_underwriting: true });
-
-    const unexpandedLane3 = unexpanded.getSwimlaneBounds(3);
-    const expandedLane3 = expanded.getSwimlaneBounds(3);
-
-    expect(expandedLane3.top).toBeGreaterThan(unexpandedLane3.top);
+  it('places stages in lane rows and definition columns', () => {
+    const m = buildJourneyModel(scenarioActiveUnderwriting);
+    const l = layoutJourney(m, new Set());
+    expect(l.lanes).toHaveLength(4);
+    for (const s of m.stages) {
+      const box = l.stages.get(s.id)!;
+      const lane = l.lanes[s.lane.index]!;
+      expect(box.y).toBeGreaterThanOrEqual(lane.y);
+      expect(box.y + box.h).toBeLessThanOrEqual(lane.y + lane.h);
+      expect(box.col).toBe(s.index);
+    }
   });
 
-  it('dynamically sizes swimlanes for arbitrary stage expansion in lane 0', () => {
-    // In standardProcessDefinition, 'lead_creation' is in swimlane 'field_officer' (index 0)
-    const unexpanded = new LayoutEngine(standardProcessDefinition, {});
-    const expandedLane0 = new LayoutEngine(standardProcessDefinition, { lead_creation: true });
-
-    const unexpandedLane1 = unexpanded.getSwimlaneBounds(1);
-    const expandedLane1 = expandedLane0.getSwimlaneBounds(1);
-
-    expect(expandedLane1.top).toBeGreaterThan(unexpandedLane1.top);
+  it('grows only the affected lane when a stage expands', () => {
+    const m = buildJourneyModel(scenarioActiveUnderwriting);
+    const collapsed = layoutJourney(m, new Set());
+    const expanded = layoutJourney(m, new Set(['credit_underwriting']));
+    expect(expanded.lanes[2]!.h).toBeGreaterThan(collapsed.lanes[2]!.h);
+    expect(expanded.lanes[0]!.h).toBe(collapsed.lanes[0]!.h);
+    expect(expanded.lanes[3]!.y).toBe(collapsed.lanes[3]!.y + (expanded.lanes[2]!.h - collapsed.lanes[2]!.h));
+    expect(expanded.activities.size).toBe(6);
+    expect(expanded.stages.get('credit_underwriting')!.h).toBe(GEOMETRY.nodeHeight + GEOMETRY.activityTop + 6 * GEOMETRY.activityRow + GEOMETRY.activityBottom);
   });
 
-  it('supports multiple simultaneous expansions across different swimlanes', () => {
-    const unexpanded = new LayoutEngine(standardProcessDefinition, {});
-    const multiExpanded = new LayoutEngine(standardProcessDefinition, {
-      lead_creation: true, // Lane 0
-      credit_underwriting: true, // Lane 2
-    });
-
-    const unexpandedLane3 = unexpanded.getSwimlaneBounds(3);
-    const multiLane3 = multiExpanded.getSwimlaneBounds(3);
-
-    // Both lane 0 and lane 2 expanded, so lane 3 is shifted down by both extra heights
-    expect(multiLane3.top).toBeGreaterThan(unexpandedLane3.top + 300);
+  it('places a rework excursion in the lane the work was returned to', () => {
+    const m = buildJourneyModel(scenarioSentBack);
+    const l = layoutJourney(m, new Set());
+    expect(l.excursions).toHaveLength(1);
+    const ex = l.excursions[0]!;
+    expect(ex.laneId).toBe('field_officer');
+    expect(ex.cycles).toHaveLength(2);
+    expect(ex.above).toBe(true);
+    const lane = l.lanes[0]!;
+    expect(ex.y).toBeGreaterThanOrEqual(lane.y);
+    expect(ex.y + ex.h).toBeLessThanOrEqual(lane.y + lane.h);
+    expect(l.paths.filter((p) => p.id.startsWith(ex.id)).map((p) => p.tone)).toEqual(['rework', 'rework']);
   });
 
-  it('adapts total dimensions when header rail is collapsed', () => {
-    const expandedRail = new LayoutEngine(standardProcessDefinition, {}, { isHeaderRailCollapsed: false });
-    const collapsedRail = new LayoutEngine(standardProcessDefinition, {}, { isHeaderRailCollapsed: true });
-
-    expect(collapsedRail.getDimensions().laneHeaderWidth).toBe(52);
-    expect(expandedRail.getDimensions().laneHeaderWidth).toBe(220);
-    expect(collapsedRail.getDimensions().totalWidth).toBeLessThan(expandedRail.getDimensions().totalWidth);
+  it('draws stage-targeted rework as a backward loop and unknown targets as a self-loop', () => {
+    const rp = layoutJourney(buildJourneyModel(scenarioRepeatedExecution), new Set());
+    expect(rp.paths.some((p) => p.id === 'rw:rc-130-1:send')).toBe(true);
+    const onb = layoutJourney(buildJourneyModel(scenarioOnboarding), new Set());
+    expect(onb.paths.some((p) => p.id === 'self:verify')).toBe(true);
   });
 
-  it('calculates genuine fit-to-view zoom level based on container bounds', () => {
-    const engine = new LayoutEngine(standardProcessDefinition);
-
-    // Large desktop container (2560x1440)
-    const largeFit = engine.calculateFit(2560, 1440);
-    expect(largeFit.zoom).toBeGreaterThanOrEqual(0.6);
-    expect(largeFit.zoom).toBeLessThanOrEqual(1.0);
-
-    // Laptop container (1280x800)
-    const laptopFit = engine.calculateFit(1280, 800);
-    expect(laptopFit.zoom).toBeLessThan(largeFit.zoom);
-    expect(laptopFit.zoom).toBeGreaterThanOrEqual(0.4);
-
-    // Zero/invalid container bounds returns default 1
-    const invalidFit = engine.calculateFit(0, 0);
-    expect(invalidFit.zoom).toBe(1);
+  it('adds a terminal marker beside a rejected stage', () => {
+    const l = layoutJourney(buildJourneyModel(scenarioRejected), new Set());
+    expect(l.terminals).toHaveLength(1);
+    const sb = l.stages.get('credit_underwriting')!;
+    expect(l.terminals[0]!.x).toBeGreaterThan(sb.x + sb.w);
+    expect(l.terminals[0]!.x + l.terminals[0]!.w).toBeLessThan(sb.x + sb.w + GEOMETRY.columnGap);
   });
 
-  it('works with minimal journey with 1 swimlane', () => {
-    const engine = new LayoutEngine(validMinimalJourney.journey);
-    const dims = engine.getDimensions();
-
-    expect(dims.totalWidth).toBeGreaterThan(0);
-    const stage0 = engine.getStageCoordinates(0, 'ops');
-    expect(stage0.x).toBeGreaterThan(0);
-    expect(stage0.y).toBeGreaterThan(0);
+  it('supports arbitrary lane counts without overlapping boxes', () => {
+    for (const lanes of [1, 3, 7]) {
+      const m = buildJourneyModel(createLargeJourney({ stages: 30, lanes }));
+      const l = layoutJourney(m, new Set(m.stages.filter((s) => s.activities.length).map((s) => s.id)));
+      expect(l.lanes).toHaveLength(lanes);
+      const boxes = [...l.stages.values(), ...l.excursions];
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlaps(boxes[i]!, boxes[j]!)).toBe(false);
+      for (const p of l.paths) expect(p.d).not.toMatch(/NaN|Infinity/);
+    }
   });
 });

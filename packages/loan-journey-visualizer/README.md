@@ -1,216 +1,108 @@
 # @loan-journey-visualizer/sdk
 
-> Production-ready, framework-agnostic React visualization SDK for loan origination journeys, operational swimlanes, progressive sub-activity disclosure, and animated execution replay.
+React components that show **where a business process instance is, how it got there, and what happened on the way**: swimlanes per role, stages with nested activities, the actual executed path, rework loops, rejection, step-by-step replay, an event timeline and evidence-based insights.
 
-[![npm version](https://img.shields.io/badge/version-1.0.0-blue.svg)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue.svg)](tsconfig.json)
-[![Tests](https://img.shields.io/badge/tests-32%20passed-brightgreen.svg)](tests/)
+Loan origination is the first domain it was built for. The data contract is generic: any staged process with lanes (account onboarding, claims, KYC reviews) works without code changes.
 
----
+- React 18 and 19, web only. React is a peer dependency and is not bundled. Server rendering is supported, and the main entry is marked `'use client'`.
+- ESM build with TypeScript declarations and a separate stylesheet. No runtime dependencies.
+- Data is validated at runtime. Invalid payloads render an error state instead of throwing.
+- Dark, light and `auto` themes. Every style is scoped under `.ljv-root` and themed with CSS custom properties.
+- Keyboard, screen-reader and reduced-motion support. Status is never conveyed by colour alone.
 
-## 1. What the SDK Does
-
-* **Swimlane Process Visualization:** Renders multi-role operational swimlanes (Field Officer, Branch Manager, Credit Underwriter, Automated Systems) with status badges and guidelines.
-* **Dynamic Curved Transitions:** Generates SVG cubic bezier transitions between stages with status-driven arrow styling (completed, active, pending).
-* **Rework & Clarification Cycles:** Visualizes backward clarification loops (e.g., return from Underwriting to Branch/Field) with attempt counters and pulsing indicators.
-* **Policy Termination Branches:** Visualizes rejection drop-off paths with terminal status badges.
-* **Progressive Disclosure:** Supports expandable/collapsible sub-activities inside complex stages (e.g. Credit Underwriting score checks, bureau pulls, FOIR calculation).
-* **Animated Step Replay:** Plays back the actual historical execution path (`actualPath`) with auto-centering camera tracking across both X and Y axes.
-* **Accessible Details Modal:** Internal, accessible dialog with keyboard focus trap, Escape key dismiss, and focus restoration to inspect stage/activity metadata.
-* **Responsive Variants:** Offers full horizontal swimlane canvas, container-aware auto mode, and compact card stepper.
-* **Zero Tailwind Dependency:** Distributed with isolated, namespaced CSS (`ljv-*`) and CSS variables (`--ljv-*`).
-
----
-
-## 2. What It Intentionally Does Not Do
-
-* Does **not** include the original application's System View or system topology diagram.
-* Does **not** make network requests or authenticate users (the host application fetches data and passes it as props).
-* Does **not** embed an iframe or require a separate visualization server runtime.
-* Does **not** provide a workflow designer or journey builder (it is a visualizer for backend-defined workflows).
-* Does **not** depend on or leak Tailwind CSS classes into the host application.
-
----
-
-## 3. Installation
+## Install
 
 ```bash
-# npm
 npm install @loan-journey-visualizer/sdk
-
-# yarn
-yarn add @loan-journey-visualizer/sdk
-
-# pnpm
-pnpm add @loan-journey-visualizer/sdk
 ```
-
-### Peer Dependencies
-* `react`: `^18.0.0 || ^19.0.0`
-* `react-dom`: `^18.0.0 || ^19.0.0`
-
----
-
-## 4. CSS Import
-
-The SDK provides an isolated stylesheet. Import it once in your app:
 
 ```tsx
 import '@loan-journey-visualizer/sdk/style.css';
-```
+import { LoanJourneyVisualizer } from '@loan-journey-visualizer/sdk';
 
----
-
-## 5. Quick Start Example
-
-```tsx
-import React from 'react';
-import {
-  LoanJourneyVisualizer,
-  LoanJourneyData,
-} from '@loan-journey-visualizer/sdk';
-import '@loan-journey-visualizer/sdk/style.css';
-
-export function LoanDetails({ journeyData }: { journeyData: LoanJourneyData }) {
-  return (
-    <div style={{ width: '100%', height: '750px' }}>
-      <LoanJourneyVisualizer
-        data={journeyData}
-        variant="full"
-        theme="dark"
-        replayEnabled={true}
-        detailsMode="modal"
-        onStageSelect={(stage, runtime) => {
-          console.log('Selected stage:', stage.id, runtime?.status);
-        }}
-      />
-    </div>
-  );
+export function LoanPage({ journey }: { journey: JourneyData }) {
+  return <LoanJourneyVisualizer data={journey} theme="dark" />;
 }
 ```
 
----
+The SDK uses Inter and JetBrains Mono when the host provides them, and falls back to system fonts. See [customization](../../docs/customization.md#fonts).
 
-## 6. Public Component API Reference
+## Components
+
+| Component | Purpose |
+|---|---|
+| `LoanJourneyVisualizer` | The journey. `variant`: `full` (interactive swimlane canvas, default), `card` (dashboard summary), `compact` (vertical list for narrow containers), `auto` (compact below `compactBelow` px). |
+| `JourneyTimeline` | Chronological events with actor, system, status, attempts and rework markers. Can follow a replay. |
+| `JourneyInsights` | Progress, elapsed time, time in stage, rework, path conformance and SLA (only when the definition declares targets). |
+| `JourneyStatusSummary` | Plain-language answer to "where is it?": current stage and activity, owner, system, waiting reason, previous and next step. |
+
+All four take the same `data` and share `theme`, `locale`, `timeZone`, `now`, `motion`, `errorFallback` and `onValidationError`.
 
 ```tsx
-export interface LoanJourneyVisualizerProps {
-  data: LoanJourneyData;
-  variant?: 'full' | 'compact' | 'auto';
-  theme?: 'dark' | 'light' | 'auto';
-  replayEnabled?: boolean;
-  replaySpeed?: number;
-  detailsMode?: 'modal' | 'none';
-  initialSelectedId?: string;
-  onStageSelect?: (stage: StageDefinition, runtime?: StageRuntimeState) => void;
-  onActivitySelect?: (stage: StageDefinition, activity: ActivityDefinition, runtime?: ActivityRuntimeState) => void;
-  onSelectionChange?: (selected: SelectedItemDetails | null) => void;
-  errorFallback?: (errors: ValidationError[]) => React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-  ariaLabel?: string;
-}
+const [selection, setSelection] = useState<JourneySelection | null>(null);
+const [replay, setReplay] = useState<ReplayInfo | null>(null);
+
+<LoanJourneyVisualizer data={data} selection={selection} onSelectionChange={setSelection} onReplayChange={setReplay} />
+<JourneyTimeline data={data} selection={selection} onSelectionChange={setSelection} activeEventId={replay?.eventId} />
+<JourneyInsights data={data} />
 ```
 
----
-
-## 7. Data Contract Specification
-
-The visualizer enforces a versioned JSON schema (`schemaVersion: "1.0.0"`). It separates process definition from execution instance:
+## Data
 
 ```ts
-export interface LoanJourneyData {
-  schemaVersion: '1.0.0';
-  journey: {
-    id: string;
-    name: string;
-    version: string;
-    swimlanes: SwimlaneDefinition[];
-    stages: StageDefinition[];
-  };
-  instance: {
-    instanceId: string;
-    applicationId: string;
-    overallStatus: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' | 'SENT_BACK' | 'REJECTED';
-    currentStageId: string;
-    currentActivityId?: string;
-    stageInstances: Record<string, StageRuntimeState>;
-    activityInstances?: Record<string, ActivityRuntimeState>;
-    actualPath: string[]; // ['lead_creation', 'credit_underwriting:uw_bureau_report', ...]
-    clarificationHistory?: ClarificationCycle[];
-  };
+interface JourneyData {
+  schemaVersion: '2.0';
+  definition: ProcessDefinition; // lanes, systems, stages (+ activities), transitions, custom statuses
+  execution: ProcessExecution;   // events (the actual path), stage/activity states, rework cycles, current, rejection
+  context?: JourneyContext;      // reference, title, product, amount, unit, attributes
 }
 ```
 
-For full contract specifications and validation rules, see [docs/data-contract.md](../../docs/data-contract.md).
+- The JSON Schema ships at `@loan-journey-visualizer/sdk/schema.json`. It is generated from the TypeScript types.
+- Validate on your side with `validateJourneyData(input)` or `assertJourneyData(input)`. On a server, import them from `@loan-journey-visualizer/sdk/core`: no React, safe in Node, edge runtimes and server components.
+- Sample payloads (all fictional) are at `@loan-journey-visualizer/sdk/fixtures`.
 
----
+See [data contract](../../docs/data-contract.md).
 
-## 8. Variants & Responsive Web Behavior
-
-* **`variant="full"`:** Multi-lane horizontal canvas with drag-to-pan, zoom in/out, fit-to-view, and fullscreen toggle.
-* **`variant="compact"`:** Vertical responsive stepper list with step indicators, status badges, and expandable checklist.
-* **`variant="auto"`:** Evaluates container width in real time via `ResizeObserver`; switches dynamically to compact mode when width drops below `768px`.
-
----
-
-## 9. Replay Controls
-
-Clicking **Replay Journey** animates the borrower's actual path step-by-step:
-* Cycles sequentially through `instance.actualPath`.
-* Smoothly moves the camera to center the active node in both horizontal and vertical axes.
-* Pulsing highlight ring on the active card.
-* Replay controls: Play, Pause, Resume, Step, and configurable speed (`replaySpeed`, default `700ms`).
-* Respects `prefers-reduced-motion` to prevent motion sickness.
-
----
-
-## 10. Theming & CSS Custom Properties
-
-Override tokens on your parent wrapper to match your brand:
-
-```css
-.my-custom-theme {
-  --ljv-accent-primary: #0052cc;
-  --ljv-status-completed: #00875a;
-  --ljv-bg-card: #ffffff;
-  --ljv-font-sans: 'Inter', sans-serif;
-}
-```
-
-See [docs/customization.md](../../docs/customization.md) for the complete list of tokens.
-
----
-
-## 11. Error Handling
-
-Invalid payloads do not crash the application. If validation fails, the component renders an accessible error banner detailing the mismatched properties, or invokes your custom `errorFallback`:
+## Imperative control
 
 ```tsx
-<LoanJourneyVisualizer
-  data={untrustedData}
-  errorFallback={(errors) => (
-    <div className="error-box">
-      <h4>Workflow data incompatible ({errors.length} errors)</h4>
-    </div>
-  )}
-/>
+const ref = useRef<JourneyVisualizerHandle>(null);
+<LoanJourneyVisualizer ref={ref} data={data} />;
+
+ref.current?.fitToView();
+ref.current?.focus({ kind: 'stage', stageId: 'credit_underwriting' });
+ref.current?.replay.restart();
 ```
 
----
+## Documentation
 
-## 12. Local Development & Verification
+- [Component API](../../docs/component-api.md)
+- [Data contract](../../docs/data-contract.md)
+- [Integration guide](../../docs/integration.md) (SSR, CSP, bundlers, server data)
+- [Customization and theming](../../docs/customization.md) and [design system](../../docs/design-system.md)
+- [Animation and replay](../../docs/animation-and-replay.md)
+- [Accessibility](../../docs/accessibility.md)
+- [Performance](../../docs/performance.md)
+- [Troubleshooting](../../docs/troubleshooting.md)
+- [Architecture](../../docs/architecture.md) and [technology decisions](../../docs/technology-decisions.md)
+- [Changelog and migration from 1.x](./CHANGELOG.md)
+
+## Development
 
 ```bash
-# Run all unit, contract, and component tests
-npm run test
-
-# Build SDK package
-npm run build
+npm install
+npm run verify      # typecheck, schema + styles freshness, unit/component/contrast tests, build, SSR check, size report
+npm run styles      # regenerate src/styles/index.css from scripts/styles (tokens live in generate.mjs)
+npx vite playground # source playground at http://localhost:5173/?fixture=sent-back
 ```
 
----
+The showcase app in [`examples/react-demo`](../../examples/react-demo) consumes the packed tarball the way an external application would, and holds the Playwright browser tests.
 
-## 13. License
+## Security
+
+The SDK renders journey text as text only; it never uses `innerHTML`. It makes no network requests, does not log payloads, and stores nothing. Lane accent colours are validated against a safe colour pattern before they reach CSS.
+
+## License
 
 Apache-2.0
