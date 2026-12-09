@@ -9,7 +9,7 @@ Production build (`npm run size`, minified):
 | Main entry (components + core) | `index.js` + shared `chunks/index-*.js` | 184.8 kB | 45.0 kB |
 | `/core` only (validation, model, metrics) | `core.js` + shared chunk | 38.7 kB | 11.2 kB |
 | Styles | `style.css` | 60.8 kB | 10.6 kB |
-| `/fixtures` (opt-in) | `fixtures.js` | 52.0 kB | 11.4 kB |
+| `/fixtures` (opt-in) | `fixtures.js` | 22.5 kB | 5.6 kB |
 
 No runtime dependencies; React is external.
 

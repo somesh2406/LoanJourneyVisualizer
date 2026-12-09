@@ -5,9 +5,9 @@
   "type": "module",
   "description": "Showcase app that consumes the packed @loan-journey-visualizer/sdk tarball exactly as an external host would.",
   "scripts": {
-    "sdk:pack": "cd ../../packages/loan-journey-visualizer && npm run build && npm pack --pack-destination ../../examples/react-demo/vendor",
-    "sdk:install": "rm -rf node_modules/@loan-journey-visualizer && npm install --no-audit --no-fund ./vendor/loan-journey-visualizer-sdk-2.0.0.tgz",
-    "setup": "npm run sdk:pack && npm run sdk:install",
+    "setup": "node scripts/setup-sdk.mjs",
+    "predev": "npm run setup",
+    "prebuild": "npm run setup",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

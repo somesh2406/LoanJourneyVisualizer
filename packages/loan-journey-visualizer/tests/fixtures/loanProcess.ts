@@ -1,4 +1,4 @@
-import type { ProcessDefinition } from '../core/contract/types';
+import type { ProcessDefinition } from '../../src/core/contract/types';
 
 /**
  * Retail & MSME lending process (definition v2026.4), converted from the original

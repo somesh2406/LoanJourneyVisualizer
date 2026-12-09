@@ -1,5 +1,34 @@
 # Production-Readiness Progress
 
+## LAP fixtures and maximized-dialog follow-up (2026-12-09), branch `production-readiness`
+
+### Done
+- **Fixtures replaced.** The SDK's `./fixtures` subpath and the showcase now hold only three fictional Loan Against Property journeys on a new "LAP LOS Flow" definition (`src/fixtures/lapProcess.ts`, `lapScenarios.ts`), built from the user's LAP LOS flow diagram:
+  - Lanes: LOS Mobile App, LOS Web App, Collateral Evaluation (no stage drawn in the diagram, so the lane stays empty), LMS.
+  - Stages, in flow order: Lead Management, Loan Application Initiation (mobile); Approval & Tele-Verification, Sanction, Loan Confirmation (web); Loan Booking (LMS; step 7 has no title in the diagram, named after its activities); Pre-Disbursement Check, Pre-Disbursement Document Verification (web); Disbursement (LMS). The diagram has no step 4.
+  - Conditional flows (dedupe, BRE, deviation approval, send-back arrows) are not declared. The one send-back that happens is drawn from its rework cycle.
+  - Scenarios: `in-progress` (at Loan Confirmation), `sent-back` (Sanction returned it to Approval & Tele-Verification) and `completed` (disbursed). Added the branch (`context.unit` plus attributes), the owner of every started stage, the actor of every event, activity states, SLA targets and waiting reasons.
+- **Old fixtures moved to `tests/fixtures/`.** They are no longer shipped or shown, but the unit tests still use them for rejection, conditional branches, repeated execution, sparse and empty data, a non-loan process and the large layout journey. Deleting them would have removed that coverage.
+- New `tests/lapFixtures.test.ts` (9 tests): validity without warnings; lane layout; completed, in progress and sent back stage statuses; no deviations; owners, actors and branch present.
+- **Maximized dialog.** Not reproducible on the current code: native fullscreen, the CSS fallback, the card's Open journey view and that view in fullscreen all open the dialog on top (clicking a stage card, an activity row or using the keyboard). The described symptom matches the SDK before the fullscreen fix, so the user's demo was most likely still running an older SDK build. On Windows, `npm run setup` used `rm -rf`, which `cmd.exe` lacks, so the demo could not pick up a rebuilt SDK there.
+  - `examples/react-demo/scripts/setup-sdk.mjs` replaces `sdk:pack`/`sdk:install` with plain Node (works in cmd.exe and PowerShell). `predev` and `prebuild` run it, so the showcase always uses the current SDK source.
+  - The SDK's `clean` script uses Node instead of `rm -rf`.
+  - New e2e tests: the details dialog is on top (hit-tested) in fullscreen and in the card's Open journey view. With the old body-portal behaviour restored temporarily, the fullscreen test fails; with the current code it passes.
+- The showcase has an empty inline favicon, so browsers no longer request `/favicon.ico` (that 404 used to fail 3 e2e tests in the full Chromium build).
+- Docs: README demo quick start (a fresh clone cannot `npm install` before setup), CHANGELOG fixtures entry, fixture size in `docs/performance.md`.
+
+### Verification (actual, 2026-12-09)
+| Check | Result |
+|---|---|
+| SDK `npm run verify`: typecheck, schema, styles, 197 tests in 9 files, build, SSR check (20 renders across 3 fixtures), size | PASS |
+| Demo `npm run build` (runs setup first) | PASS |
+| Demo Playwright, desktop and mobile, with preinstalled Chromium through a temporary `executablePath` config | 16 passed |
+
+### Remaining
+- The SSR check now covers the 3 shipped fixtures (20 renders) instead of 12 (74 renders); the moved test fixtures are TypeScript and are not built into `dist`.
+- `context.attributes` (branch code, officers, property, tenure) is part of the contract but no component displays it.
+- Browsers other than Chromium were not tested.
+
 ## Cleanup (2026-12-09): legacy prototype removed — branch `production-readiness`
 Branch `production-readiness` created from `origin/main` @ `223e829`.
 

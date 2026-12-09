@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildJourneyModel } from '../src/core/model/model';
-import { scenarioActiveUnderwriting, scenarioDisbursed, scenarioFastTrackBranch, scenarioRejected, scenarioRepeatedExecution, scenarioSanctionedAtAllocation } from '../src/fixtures';
+import { scenarioActiveUnderwriting, scenarioDisbursed, scenarioFastTrackBranch, scenarioRejected, scenarioRepeatedExecution, scenarioSanctionedAtAllocation } from './fixtures';
 import type { JourneyData } from '../src/core/contract/types';
 
 const states = (d: JourneyData) => Object.fromEntries(buildJourneyModel(d).edges.map((e) => [`${e.from}->${e.to}`, e.state]));

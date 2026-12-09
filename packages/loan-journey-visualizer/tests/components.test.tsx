@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { JourneyInsights, JourneyStatusSummary, JourneyTimeline, LoanJourneyVisualizer, type JourneyData, type JourneyVisualizerHandle } from '../src';
-import { journeyFixtures, scenarioActiveUnderwriting, scenarioDisbursed, scenarioRejected, scenarioSentBack } from '../src/fixtures';
+import { journeyFixtures, scenarioActiveUnderwriting, scenarioDisbursed, scenarioRejected, scenarioSentBack } from './fixtures';
 
 const NOW = '2026-11-24T18:00:00+05:30';
 const fixture = (id: string) => journeyFixtures.find((f) => f.id === id)!.data;

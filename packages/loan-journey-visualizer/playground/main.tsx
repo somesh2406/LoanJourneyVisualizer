@@ -6,7 +6,7 @@ import { LoanJourneyVisualizer, JourneyTimeline, JourneyInsights, JourneyStatusS
 import { journeyFixtures } from '../src/fixtures';
 
 const q = new URLSearchParams(location.search);
-const fixture = journeyFixtures.find((f) => f.id === (q.get('fixture') ?? 'active')) ?? journeyFixtures[0]!;
+const fixture = journeyFixtures.find((f) => f.id === (q.get('fixture') ?? 'in-progress')) ?? journeyFixtures[0]!;
 const variant = (q.get('variant') ?? 'full') as 'full' | 'card' | 'compact' | 'auto';
 const theme = (q.get('theme') ?? 'dark') as 'dark' | 'light';
 const motion = (q.get('motion') ?? 'system') as 'system' | 'reduced' | 'full';

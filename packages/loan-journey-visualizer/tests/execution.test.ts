@@ -12,7 +12,7 @@ import {
   scenarioSanctionedAtAllocation,
   scenarioSentBack,
   scenarioSparseData,
-} from '../src/fixtures';
+} from './fixtures';
 
 describe('execution model', () => {
   it('orders events by explicit sequence, not array order', () => {

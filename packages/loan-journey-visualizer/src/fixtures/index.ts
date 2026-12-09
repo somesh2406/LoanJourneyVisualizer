@@ -1,60 +1,25 @@
 /**
- * Demonstration and test fixtures. Imported from `@loan-journey-visualizer/sdk/fixtures`,
- * so they never enter the main bundle.
+ * Sample journeys on the "LAP LOS Flow" process. Imported from
+ * `@loan-journey-visualizer/sdk/fixtures`, so they never enter the main bundle.
+ * All people, branches, amounts and identifiers are fictional.
  */
 import type { JourneyData } from '../core/contract/types';
-import {
-  scenarioActiveUnderwriting,
-  scenarioAwaitingESign,
-  scenarioDisbursed,
-  scenarioRejected,
-  scenarioSanctionedAtAllocation,
-  scenarioSentBack,
-} from './loanScenarios';
-import {
-  createLargeJourney,
-  scenarioEmptyHistory,
-  scenarioFastTrackBranch,
-  scenarioOnboarding,
-  scenarioRepeatedExecution,
-  scenarioSparseData,
-} from './extraScenarios';
+import { scenarioLapDisbursed, scenarioLapInProgress, scenarioLapSentBack } from './lapScenarios';
 
-export { loanProcessDefinition } from './loanProcess';
-export * from './loanScenarios';
-export {
-  createLargeJourney,
-  fastTrackDefinition,
-  onboardingDefinition,
-  scenarioEmptyHistory,
-  scenarioFastTrackBranch,
-  scenarioOnboarding,
-  scenarioRepeatedExecution,
-  scenarioSparseData,
-} from './extraScenarios';
-export type { LargeJourneyOptions } from './extraScenarios';
+export { lapProcessDefinition } from './lapProcess';
+export { scenarioLapDisbursed, scenarioLapInProgress, scenarioLapSentBack } from './lapScenarios';
 
 export interface FixtureEntry {
   id: string;
   label: string;
   description: string;
-  /** `legacy`: one of the six original prototype scenarios. */
-  group: 'legacy' | 'capability' | 'edge-case';
+  group: 'in-progress' | 'sent-back' | 'completed';
   data: JourneyData;
 }
 
 /** All fixtures, in showcase order. */
 export const journeyFixtures: FixtureEntry[] = [
-  { id: 'active', group: 'legacy', label: 'Active — Underwriting', description: 'Financial Check in progress at Credit Underwriting', data: scenarioActiveUnderwriting },
-  { id: 'sent-back', group: 'legacy', label: 'Sent back — 2 clarifications', description: 'Underwriting returned work to the Field Officer twice', data: scenarioSentBack },
-  { id: 'sanctioned', group: 'legacy', label: 'Sanctioned — at Allocation', description: 'Credit approved; allocation in progress', data: scenarioSanctionedAtAllocation },
-  { id: 'rejected', group: 'legacy', label: 'Rejected — Underwriting', description: 'FOIR breach and bureau write-offs terminated the journey', data: scenarioRejected },
-  { id: 'esign', group: 'legacy', label: 'Active — E-Sign', description: 'Awaiting borrower OTP on the digital contract', data: scenarioAwaitingESign },
-  { id: 'disbursed', group: 'legacy', label: 'Completed — Disbursed', description: 'Funds disbursed; journey complete', data: scenarioDisbursed },
-  { id: 'fast-track', group: 'capability', label: 'Conditional branch + SLA', description: 'House visit waived by a conditional branch; SLA targets on stages', data: scenarioFastTrackBranch },
-  { id: 'repeated', group: 'capability', label: 'Repeated execution', description: 'GRT returned work to Underwriting; FOIR re-run (attempts derived)', data: scenarioRepeatedExecution },
-  { id: 'onboarding', group: 'capability', label: 'Non-loan: account onboarding', description: 'Three lanes, nested activities in several stages, rework without return target', data: scenarioOnboarding },
-  { id: 'sparse', group: 'edge-case', label: 'Sparse timestamps', description: 'Missing timestamps and derived current position', data: scenarioSparseData },
-  { id: 'empty', group: 'edge-case', label: 'Empty history', description: 'Nothing recorded yet', data: scenarioEmptyHistory },
-  { id: 'large', group: 'edge-case', label: 'Large: 48 stages × 7 lanes', description: 'Generated journey for performance', data: createLargeJourney() },
+  { id: 'in-progress', group: 'in-progress', label: 'In progress: Loan Confirmation', description: 'Sanctioned; waiting for a cancelled cheque to set up NACH repayment', data: scenarioLapInProgress },
+  { id: 'sent-back', group: 'sent-back', label: 'Sent back: Sanction to Tele-Verification', description: 'Sanction returned the application to re-verify the co-applicant’s rental income', data: scenarioLapSentBack },
+  { id: 'completed', group: 'completed', label: 'Completed: Disbursed', description: 'All stages completed and funds transferred', data: scenarioLapDisbursed },
 ];

@@ -14,15 +14,15 @@ type Theme = 'dark' | 'light';
 type View = 'journey' | 'portfolio';
 
 const GROUPS: Array<[FixtureEntry['group'], string]> = [
-  ['legacy', 'Original scenarios'],
-  ['capability', 'Capabilities'],
-  ['edge-case', 'Edge cases'],
+  ['in-progress', 'In progress'],
+  ['sent-back', 'Sent back'],
+  ['completed', 'Completed'],
 ];
 
 function readUrl() {
   const q = new URLSearchParams(location.search);
   return {
-    scenario: q.get('scenario') ?? 'active',
+    scenario: q.get('scenario') ?? 'in-progress',
     view: (q.get('view') === 'portfolio' ? 'portfolio' : 'journey') as View,
     theme: (q.get('theme') === 'light' ? 'light' : q.get('theme') === 'dark' ? 'dark' : undefined) as Theme | undefined,
   };
@@ -208,11 +208,9 @@ export function App() {
                 </div>
               </div>
               <div className="cards">
-                {journeyFixtures
-                  .filter((f) => f.id !== 'large')
-                  .map((f) => (
-                    <LoanJourneyVisualizer key={f.id} data={f.data} theme={theme} variant="card" now={f.data.execution.updatedAt} timeZone={timeZone} />
-                  ))}
+                {journeyFixtures.map((f) => (
+                  <LoanJourneyVisualizer key={f.id} data={f.data} theme={theme} variant="card" now={f.data.execution.updatedAt} timeZone={timeZone} />
+                ))}
               </div>
             </>
           )}

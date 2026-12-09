@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildJourneyModel } from '../src/core/model/model';
 import { buildReplaySnapshots, initialReplayState, replayReducer, stepDuration, type ReplayAction, type ReplayState } from '../src/core/replay/replay';
-import { scenarioActiveUnderwriting, scenarioRejected, scenarioRepeatedExecution, scenarioSentBack } from '../src/fixtures';
+import { scenarioActiveUnderwriting, scenarioRejected, scenarioRepeatedExecution, scenarioSentBack } from './fixtures';
 
 const run = (total: number, actions: ReplayAction[]): ReplayState => actions.reduce(replayReducer, initialReplayState(total));
 

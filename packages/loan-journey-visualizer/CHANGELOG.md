@@ -15,7 +15,7 @@ A rebuild of the SDK around an explicit process-definition / process-execution c
 - Details drawer with Overview, Activities, Rework and Events tabs, previous/next navigation and focus restore.
 - Headless helpers `buildJourneyModel` and `computeJourneyMetrics`.
 - Dark, light and `auto` themes on scoped `--ljv-*` tokens; a separate `style.css`.
-- Fixtures subpath `@loan-journey-visualizer/sdk/fixtures`: the six original scenarios plus capability and edge-case journeys.
+- Fixtures subpath `@loan-journey-visualizer/sdk/fixtures`: three fictional Loan Against Property journeys on the "LAP LOS Flow" process (`lapProcessDefinition`): in progress (`scenarioLapInProgress`), sent back (`scenarioLapSentBack`) and completed (`scenarioLapDisbursed`), listed in `journeyFixtures`.
 - Headless subpath `@loan-journey-visualizer/sdk/core` (contract types, validation, model, metrics) with no React, for server code. The main entry is marked `'use client'` for React Server Components frameworks.
 - Server rendering on React 18 and 19, verified for every component and variant by `npm run ssr:check`.
 - Theme colours verified for WCAG AA contrast (4.5:1) on every surface, enforced by `tests/contrast.test.ts`.

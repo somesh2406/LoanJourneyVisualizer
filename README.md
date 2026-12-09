@@ -16,10 +16,9 @@ cd packages/loan-journey-visualizer
 npm install
 npm run verify
 
-# Showcase: packs the SDK, installs the tarball, starts the app
+# Showcase: builds and packs the SDK, installs the tarball, starts the app
 cd ../../examples/react-demo
-npm install
-npm run setup
+npm run setup          # also runs automatically before `npm run dev` and `npm run build`
 npm run dev            # http://localhost:5175
 npm run test:e2e       # Playwright (desktop + mobile projects)
 ```

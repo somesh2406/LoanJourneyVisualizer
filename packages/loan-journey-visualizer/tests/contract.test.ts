@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertJourneyData, JourneyValidationError, validateJourneyData } from '../src/core/validation/validate';
-import { journeyFixtures, scenarioActiveUnderwriting, scenarioSentBack } from '../src/fixtures';
+import { journeyFixtures, scenarioActiveUnderwriting, scenarioSentBack } from './fixtures';
 import type { JourneyData } from '../src/core/contract/types';
 
 const clone = (d: JourneyData): any => JSON.parse(JSON.stringify(d));

@@ -1,4 +1,4 @@
-import type { Actor, ExecutionEvent, JourneyData, ProcessDefinition, StageDefinition } from '../core/contract/types';
+import type { Actor, ExecutionEvent, JourneyData, ProcessDefinition, StageDefinition } from '../../src/core/contract/types';
 import { loanProcessDefinition } from './loanProcess';
 
 /*

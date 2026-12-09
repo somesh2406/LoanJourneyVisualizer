@@ -1,5 +1,5 @@
 // Measures pan performance of the showcase (dev tool, not shipped).
-// Usage: npm run build && npx vite preview --port 5176, then: npm run perf -- "http://127.0.0.1:5176/?scenario=large"
+// Usage: npm run build && npx vite preview --port 5176, then: npm run perf -- "http://127.0.0.1:5176/?scenario=completed"
 import { chromium } from '@playwright/test';
 const url = process.argv[2];
 const browser = await chromium.launch();

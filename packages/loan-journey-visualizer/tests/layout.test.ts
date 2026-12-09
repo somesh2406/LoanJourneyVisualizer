@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildJourneyModel } from '../src/core/model/model';
 import { GEOMETRY, layoutJourney } from '../src/core/layout/layout';
-import { createLargeJourney, scenarioActiveUnderwriting, scenarioOnboarding, scenarioRejected, scenarioRepeatedExecution, scenarioSentBack } from '../src/fixtures';
+import { createLargeJourney, scenarioActiveUnderwriting, scenarioOnboarding, scenarioRejected, scenarioRepeatedExecution, scenarioSentBack } from './fixtures';
 
 const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 

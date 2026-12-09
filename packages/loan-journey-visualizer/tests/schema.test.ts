@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateJourneyData } from '../src';
-import { createLargeJourney, journeyFixtures, scenarioActiveUnderwriting } from '../src/fixtures';
+import { createLargeJourney, journeyFixtures, scenarioActiveUnderwriting } from './fixtures';
 
 const schema = JSON.parse(readFileSync(resolve(__dirname, '../schema/journey-data.schema.json'), 'utf8'));
 const ajv = new Ajv({ allErrors: true, strict: false });
