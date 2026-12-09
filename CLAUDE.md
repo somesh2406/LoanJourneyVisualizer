@@ -3,10 +3,10 @@
 Work exclusively on prod-readiness.
 
 ## Project structure
-- `src/`: Original application.
+- `examples/react-demo/`: Showcase app and Playwright tests; consumes the packed SDK.
 - `packages/loan-journey-visualizer/`: Primary reusable SDK.
 - `docs/`: Product and technical documentation.
-- `schema/`: Data contracts and schemas.
+- `packages/loan-journey-visualizer/schema/`: Data contracts and schemas.
 
 ## Engineering priorities
 1. Correctness before appearance.

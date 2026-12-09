@@ -1,5 +1,25 @@
 # Production-Readiness Progress
 
+## Cleanup (2026-12-09): legacy prototype removed — branch `production-readiness`
+Branch `production-readiness` created from `origin/main` @ `223e829`.
+
+### Done
+- Removed the original prototype and its root tooling: `src/`, `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json`, `package-lock.json`, `metadata.json` (AI Studio manifest) and `.env.example` (unused `GEMINI_API_KEY`/`APP_URL`). The root now holds only `README.md`, `CLAUDE.md`, `.gitignore`, `.gitattributes`, `docs/`, `packages/` and `examples/`. The prototype remains in Git history.
+- Updated `README.md`, `CLAUDE.md` (project structure), `docs/architecture.md` and `docs/legacy-feature-inventory.md`. `docs/production-readiness/audit.md` is a dated audit and was left unchanged.
+- Found and fixed a hidden dependency: the SDK tests import `node:fs`/`node:path` and use `__dirname`, but the SDK never declared `@types/node`. Its typecheck only passed because `@types/node` was in the root `node_modules`. Added `@types/node@^22.20.7` to the SDK devDependencies.
+
+### Verification (actual, 2026-12-09)
+| Check | Result |
+|---|---|
+| SDK `npm ci` + `npm run verify` (typecheck, schema, styles, 188 tests in 8 files, build, SSR check on 74 renders, size) | PASS |
+| Demo `sdk:pack` + `sdk:install` + `npm run build` | PASS |
+| Demo Playwright (preinstalled Chromium via a temporary config with `executablePath`) | 11 passed, 3 failed. All 3 fail on a console error for `GET /favicon.ico` 404: the demo has no favicon, and the full Chromium binary requests one. Not caused by this change. |
+
+### Remaining (pre-existing, not changed here)
+- The demo has no favicon. Add one, or ignore favicon 404s in `e2e/helpers.ts`.
+- On a fresh clone, `npm install`/`npm ci` in `examples/react-demo` fail before `npm run setup`: the lockfile references `vendor/*.tgz`, which does not exist yet. After the SDK is rebuilt, the integrity hash pinned in the lockfile no longer matches (EINTEGRITY), so only `npm run sdk:install` works. The README quick-start order needs fixing, or the integrity pin needs handling.
+- The demo pins `@playwright/test` 1.49.1, which needs its own browser download (`chromium_headless_shell-1148`).
+
 ## Current phase: v2 rebuild (master build prompt) — implementation and docs complete, uncommitted — 2026-12-08
 Uncommitted on `prod-readiness`. Phases 0–2 are committed (`9c01e8f`, `309a8e5`); the old SDK sources are staged as deleted and remain in history. Nothing has been committed or published for v2.
 
