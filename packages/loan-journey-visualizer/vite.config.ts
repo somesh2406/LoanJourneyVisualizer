@@ -1,38 +1,40 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import dts from 'vite-plugin-dts';
-import path from 'path';
+import { resolve } from 'node:path';
+
+const external = ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'];
 
 export default defineConfig({
-  root: path.resolve(__dirname),
-  plugins: [
-    react(),
-    dts({
-      tsconfigPath: path.resolve(__dirname, 'tsconfig.json'),
-      insertTypesEntry: true,
-    }),
-  ],
+  plugins: [react()],
   build: {
-    outDir: path.resolve(__dirname, 'dist'),
+    target: 'es2020',
+    sourcemap: true,
+    cssCodeSplit: false,
     lib: {
-      entry: path.resolve(__dirname, 'src/index.ts'),
-      name: 'LoanJourneyVisualizer',
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        core: resolve(__dirname, 'src/core/index.ts'),
+        fixtures: resolve(__dirname, 'src/fixtures/index.ts'),
+      },
       formats: ['es'],
-      fileName: () => 'index.js',
+      cssFileName: 'style',
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime'],
+      external: (id) => external.includes(id),
       output: {
-        assetFileNames: (chunkInfo) => {
-          if (chunkInfo.name && chunkInfo.name.endsWith('.css')) {
-            return 'style.css';
-          }
-          return chunkInfo.name || 'asset-[hash][extname]';
-        },
+        chunkFileNames: 'chunks/[name]-[hash].js',
+        // The React entry is client-only (hooks, portals). The directive lets React Server
+        // Components frameworks import it from server files; `/core` and `/fixtures` stay plain.
+        banner: (chunk) => (chunk.isEntry && chunk.name === 'index' ? "'use client';" : ''),
       },
     },
-    sourcemap: true,
-    minify: 'esbuild',
-    emptyOutDir: true,
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setup.ts'],
+    css: false,
+    restoreMocks: true,
   },
 });

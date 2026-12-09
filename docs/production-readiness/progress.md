@@ -1,6 +1,50 @@
 # Production-Readiness Progress
 
-## Current phase
+## Current phase: v2 rebuild (master build prompt) — implementation and docs complete, uncommitted — 2026-12-08
+Uncommitted on `prod-readiness`. Phases 0–2 are committed (`9c01e8f`, `309a8e5`); the old SDK sources are staged as deleted and remain in history. Nothing has been committed or published for v2.
+
+### Done
+- **Audit:** `docs/legacy-feature-inventory.md`.
+- **SDK core** (pure TS): contract v2, validator, status registry, model (attempts, rework, edges, deviations), metrics (event-derived durations; SLA only with targets), replay reducer and snapshots, layout.
+- **SDK UI:** `LoanJourneyVisualizer` (full / card / compact / auto), `JourneyTimeline`, `JourneyInsights`, `JourneyStatusSummary`, details drawer, "Where is it?", replay bar, rail, minimap, legend, toolbar, imperative handle.
+- **Camera performance:** the world `transform` is written directly; the `--ljv-cam-*` vars go only on `.ljv-grid` and `.ljv-rail`. Long tasks during a pan dropped from 24–27 to 0–1 (see `docs/performance.md`).
+- **Contrast:** dark `text-3`/`pending` and light `text-3`/`success`/`active`/`danger`/`pending`/`neutral` now meet 4.5:1. Enforced by `tests/contrast.test.ts` (72 checks).
+- **Styles in the repo:** template `scripts/styles/index.tpl.css` plus tokens and generator in `scripts/styles/generate.mjs`. Run `npm run styles`; `styles:check` is part of verify.
+- **SSR:**
+  - `useReducedMotion` uses `useSyncExternalStore` with a server snapshot.
+  - `useIsomorphicLayoutEffect` replaces `useLayoutEffect`.
+  - `scripts/ssr-check.mjs` passes on React 19.3 and React 18.3 (74 renders, zero warnings).
+- **Packaging:** new `/core` subpath (React-free). The main entry is bannered `'use client'`. Fixed `index.d.ts` re-exporting `./core/index`; it was caught by the demo's strict typecheck.
+- **Timeline:** day labels are `<h4>` headings.
+- **Docs:** README (root and package), CHANGELOG with the 1.x migration, and architecture, technology-decisions, data-contract, component-api, customization, design-system, animation-and-replay, accessibility, performance, integration, troubleshooting.
+- **Demo:** `examples/react-demo` consumes the packed tarball. The pan-perf script is in `examples/react-demo/scripts/perf.mjs` (`npm run perf -- <url>`).
+
+### Verification (actual, 2026-12-08)
+| Check | Result |
+|---|---|
+| `npm run verify` (package): typecheck, schema:check, styles:check, vitest, build, ssr:check, size | PASS. 8 files, 187 tests |
+| SSR check with React 18.3.1 (scratch install) | PASS. 74 renders, no warnings |
+| Demo `tsc --noEmit && vite build` against the tarball (skipLibCheck false) | PASS |
+| Consumer typecheck of `@loan-journey-visualizer/sdk/core` | PASS |
+| Playwright (desktop + Pixel 7) | 14/14 PASS |
+| Size, main entry incl. shared chunk | 184.8 kB / 45.0 kB gzip; `/core` 38.7 / 11.2; CSS 60.8 / 10.6 |
+
+### Breaking changes (documented in CHANGELOG)
+- Contract v2 only. Removed the standalone `JourneyCanvas`/`CompactJourneyView`/`Toolbar`/`DetailsModal` exports, `validateLoanJourneyData`, the layout and replay hooks, and **`onStageMove`/`StageMoveEvent`** (Phase 2 lane drag). **Needs a user decision on whether stage moving returns.**
+
+### Remaining / not verified
+- Automated axe-core scan, and manual screen-reader passes (NVDA, JAWS, VoiceOver).
+- Firefox and WebKit runs: Playwright covers Chromium only.
+- Layout time on the 48-stage pan rose (286 → ~400–470 ms per pan in software rendering). Not diagnosed; profile on real hardware.
+- The root `package-lock.json` shows npm-version churn (`libc` fields removed). Decide whether to keep or revert.
+- Commit the work (on request), CI wiring, and npm publish (needs credentials and authorization).
+
+### Environment notes
+- Node: `export PATH=$HOME/.local/node/bin:$PATH`. Vite on /mnt/d needs `CHOKIDAR_USEPOLLING=1`.
+- Chromium: `LD_LIBRARY_PATH=$HOME/.local/chromelibs/root/usr/lib/x86_64-linux-gnu` (libnss3, libnspr4, libasound extracted locally).
+
+
+## Phase 2 status
 Phase 2: swimlane header overlap fix + canvas interaction / item-drag UX. **Complete** (2026-11-29), uncommitted on `prod-readiness`.
 Phase 1 is committed as `9c01e8f`. Phase 0 (read-only discovery) is complete; see `audit.md`.
 
@@ -136,3 +180,10 @@ Review the Phase 1 diff and commit it on `prod-readiness`. Then restore the SDK'
 1. Add the SDK devDependencies and the vitest jsdom config, so tests and the build run from the package itself.
 2. Fix CSS distribution (D4).
 3. Optionally add the browser interaction suite as an SDK e2e test.
+
+## Fix (2026-12-09): stage details dialog invisible in fullscreen
+- Symptom: card → Open journey → toolbar Fullscreen → click a stage: the details dialog opened in the DOM but was not painted. Same for "Where is it?", and for `variant="full"`.
+- Cause: dialogs portal to `document.body`; in native fullscreen the browser paints only the fullscreen element's subtree.
+- Fix (SDK only): internal `Dialog` gets an optional `container` prop (default `document.body`), and focus is put back into the panel if the container changes. `JourneyFull` passes its root while fullscreen is active (to both `DetailsDialog` and "Where is it?"). The `.ljv-dialog--full` body rules in `scripts/styles/index.tpl.css` now use child combinators, so a nested drawer keeps its padding (index.css regenerated). Public API unchanged: neither Dialog is exported.
+- Verified: headless Chrome (card + full, native fullscreen): the dialog is inside the fullscreen element and is the hit-test target. Normal mode is unchanged at 1280/700/500/380 px. New regression test in `tests/components.test.tsx` (fails without the fix). Vitest 188/188, vite build + tsc build OK, ssr-check OK, styles:check OK.
+- Pre-existing, not addressed: `tsc -p tsconfig.json` reports `node:fs`/`__dirname` errors in `tests/contrast.test.ts` and `tests/schema.test.ts`, because `@types/node` is not installed.

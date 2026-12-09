@@ -1,0 +1,805 @@
+{
+  "$id": "https://github.com/somesh2406/LoanJourneyVisualizer/schema/journey-data.schema.json",
+  "title": "Loan Journey Visualizer — journey data",
+  "description": "Data contract for @loan-journey-visualizer/sdk. Generated from src/core/contract/types.ts; do not edit by hand.",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/JourneyData",
+  "definitions": {
+    "JourneyData": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/definitions/JourneySchemaVersion"
+        },
+        "definition": {
+          "$ref": "#/definitions/ProcessDefinition"
+        },
+        "execution": {
+          "$ref": "#/definitions/ProcessExecution"
+        },
+        "context": {
+          "$ref": "#/definitions/JourneyContext"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "definition",
+        "execution"
+      ],
+      "description": "Root payload accepted by every SDK component."
+    },
+    "JourneySchemaVersion": {
+      "type": "string",
+      "const": "2.0",
+      "description": "The schema version this SDK reads."
+    },
+    "ProcessDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "lanes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LaneDefinition"
+          }
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SystemDefinition"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StageDefinition"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TransitionDefinition"
+          }
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StatusDefinition"
+          },
+          "description": "Custom statuses, or relabelled built-ins."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "lanes",
+        "stages"
+      ],
+      "description": "The expected process. Immutable for a given `version`."
+    },
+    "Identifier": {
+      "type": "string",
+      "description": "Identifier used for lanes, systems, stages, activities, events and cycles.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "LaneDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shortLabel": {
+          "type": "string",
+          "description": "Short label used when the lane rail is collapsed. Defaults to initials of `name`."
+        },
+        "role": {
+          "type": "string",
+          "description": "Responsible role, e.g. \"Credit Manager\"."
+        },
+        "description": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string",
+          "description": "Accent colour for the lane: `#rgb`, `#rrggbb`, `rgb(...)`, `hsl(...)` or `oklch(...)`. Anything else is rejected, so payload values can never inject CSS."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "A swimlane: the role, team or system tier responsible for stages placed in it."
+    },
+    "SystemDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shortName": {
+          "type": "string",
+          "description": "Short label for dense layouts."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category, e.g. \"Underwriting & Policy Rules\"."
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "#/definitions/SystemIcon"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "A system that executes stages or activities."
+    },
+    "SystemIcon": {
+      "type": "string",
+      "enum": [
+        "mobile",
+        "web",
+        "engine",
+        "core",
+        "signature",
+        "bank",
+        "api",
+        "database",
+        "person",
+        "generic"
+      ],
+      "description": "Icon keyword for a system. Unknown keywords fall back to `generic`."
+    },
+    "StageDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shortName": {
+          "type": "string",
+          "description": "Short code, e.g. \"QDE\"."
+        },
+        "description": {
+          "type": "string"
+        },
+        "laneId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "systemId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "Default system for this stage."
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActivityDefinition"
+          }
+        },
+        "reworkAllowed": {
+          "type": "boolean",
+          "description": "True when the process allows this stage to send work back for clarification. Informational."
+        },
+        "sla": {
+          "$ref": "#/definitions/SlaTarget"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "laneId"
+      ],
+      "description": "A stage of the process. Array order in `definition.stages` is the expected order."
+    },
+    "ActivityDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shortName": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "laneId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "Lane responsible for this activity; defaults to the stage's lane."
+        },
+        "systemId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "System executing this activity; defaults to the stage's system."
+        },
+        "sla": {
+          "$ref": "#/definitions/SlaTarget"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "A nested activity inside a stage."
+    },
+    "SlaTarget": {
+      "type": "object",
+      "properties": {
+        "targetMinutes": {
+          "type": "number",
+          "description": "Target duration in minutes; a measured duration above this is \"breached\".",
+          "exclusiveMinimum": 0
+        },
+        "warningMinutes": {
+          "type": "number",
+          "description": "Optional warning threshold in minutes; a measured duration above this (and within target) is \"at risk\". Without it there is no \"at risk\" state.",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "targetMinutes"
+      ],
+      "description": "Optional service-level target. Thresholds are never inferred by the SDK."
+    },
+    "TransitionDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "from": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "to": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "kind": {
+          "$ref": "#/definitions/TransitionKind",
+          "description": "Defaults to `sequential`."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short label drawn on the connector, e.g. \"Amount > ₹10L\"."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "description": "An expected relationship between two stages. When `definition.transitions` is omitted, consecutive stages are connected sequentially."
+    },
+    "TransitionKind": {
+      "type": "string",
+      "enum": [
+        "sequential",
+        "conditional",
+        "rework"
+      ],
+      "description": "Relationship kind between two stages."
+    },
+    "StatusDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/StatusId"
+        },
+        "label": {
+          "type": "string",
+          "description": "Human-readable label, e.g. \"On hold\"."
+        },
+        "tone": {
+          "$ref": "#/definitions/StatusTone"
+        },
+        "description": {
+          "type": "string",
+          "description": "Longer explanation, used by screen readers and the legend."
+        },
+        "terminal": {
+          "type": "boolean",
+          "description": "True when an item in this status is finished (counts towards completion)."
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "tone"
+      ],
+      "description": "Declares a custom status (or relabels a built-in one)."
+    },
+    "StatusId": {
+      "type": "string",
+      "description": "Status identifier. The built-in statuses are `COMPLETED`, `IN_PROGRESS`, `PENDING`, `SENT_BACK`, `REJECTED` and `SKIPPED`. Additional statuses can be declared in `definition.statuses`.",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "StatusTone": {
+      "type": "string",
+      "enum": [
+        "success",
+        "active",
+        "pending",
+        "rework",
+        "danger",
+        "neutral",
+        "info",
+        "warning"
+      ],
+      "description": "Semantic tone used to style a status. Every status maps to exactly one tone.\n- `success`: finished successfully · `active`: being worked on · `pending`: not started\n- `rework`: returned for correction · `danger`: terminated / failed · `neutral`: skipped or not applicable\n- `info`: informational custom states · `warning`: attention needed but not rework"
+    },
+    "ProcessExecution": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "status": {
+          "$ref": "#/definitions/StatusId",
+          "description": "Overall status of the instance."
+        },
+        "startedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "current": {
+          "$ref": "#/definitions/ExecutionCurrent",
+          "description": "Current position. When omitted it is derived from the last event."
+        },
+        "stageStates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StageState"
+          }
+        },
+        "activityStates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActivityState"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ExecutionEvent"
+          }
+        },
+        "reworkCycles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReworkCycle"
+          }
+        },
+        "rejection": {
+          "$ref": "#/definitions/ExecutionRejection"
+        }
+      },
+      "required": [
+        "instanceId",
+        "status",
+        "events"
+      ],
+      "description": "One execution of the process."
+    },
+    "IsoDateTime": {
+      "type": "string",
+      "description": "ISO 8601 date-time with an explicit offset.",
+      "format": "date-time"
+    },
+    "ExecutionCurrent": {
+      "type": "object",
+      "properties": {
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "activityId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "waitingReason": {
+          "type": "string",
+          "description": "Plain-language reason the instance is waiting."
+        },
+        "previousStepLabel": {
+          "type": "string"
+        },
+        "nextStepLabel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stageId"
+      ],
+      "description": "Current position of the instance."
+    },
+    "StageState": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/StatusId"
+        },
+        "startedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "completedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "owner": {
+          "$ref": "#/definitions/Actor"
+        },
+        "systemId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "System that handled it; defaults to the definition's system."
+        },
+        "waitingReason": {
+          "type": "string",
+          "description": "Why it is waiting (only meaningful while not finished)."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "previousStepLabel": {
+          "type": "string",
+          "description": "Display override for the previous step. When absent, it is derived from events and transitions."
+        },
+        "nextStepLabel": {
+          "type": "string",
+          "description": "Display override for the next step. When absent, it is derived from transitions."
+        },
+        "rejectionReason": {
+          "type": "string"
+        },
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        }
+      },
+      "required": [
+        "stageId",
+        "status"
+      ],
+      "description": "Latest state of a stage. Stages without a state are `PENDING`."
+    },
+    "Actor": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role or title, e.g. \"Credit Manager\"."
+        },
+        "automated": {
+          "type": "boolean",
+          "description": "True for automated agents (routers, gateways, schedulers)."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "description": "A person or automated agent."
+    },
+    "ActivityState": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/StatusId"
+        },
+        "startedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "completedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "owner": {
+          "$ref": "#/definitions/Actor"
+        },
+        "systemId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "System that handled it; defaults to the definition's system."
+        },
+        "waitingReason": {
+          "type": "string",
+          "description": "Why it is waiting (only meaningful while not finished)."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "previousStepLabel": {
+          "type": "string",
+          "description": "Display override for the previous step. When absent, it is derived from events and transitions."
+        },
+        "nextStepLabel": {
+          "type": "string",
+          "description": "Display override for the next step. When absent, it is derived from transitions."
+        },
+        "rejectionReason": {
+          "type": "string"
+        },
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "activityId": {
+          "$ref": "#/definitions/Identifier"
+        }
+      },
+      "required": [
+        "activityId",
+        "stageId",
+        "status"
+      ],
+      "description": "Latest state of an activity. Activities without a state are `PENDING`."
+    },
+    "ExecutionEvent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "sequence": {
+          "type": "integer",
+          "description": "Explicit ordering. Unique within an execution. Ties are not allowed, so ordering never depends on timestamps or array position.",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/definitions/ExecutionEventKind"
+        },
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "activityId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "status": {
+          "$ref": "#/definitions/StatusId",
+          "description": "Status of the stage (or activity) after this event."
+        },
+        "timestamp": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actor": {
+          "$ref": "#/definitions/Actor"
+        },
+        "systemId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "attempt": {
+          "type": "integer",
+          "description": "Execution attempt this event belongs to (1 = first execution). When omitted, it is derived: a stage or activity re-entered after it was left, or worked on again after a send-back, starts a new attempt.",
+          "minimum": 1
+        },
+        "reworkCycleId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "Rework cycle this event belongs to."
+        }
+      },
+      "required": [
+        "id",
+        "sequence",
+        "kind",
+        "stageId",
+        "status"
+      ],
+      "description": "One recorded execution event. Events are the actual path: replay, the timeline and the execution graph are all built from them, ordered by `sequence`."
+    },
+    "ExecutionEventKind": {
+      "type": "string",
+      "enum": [
+        "started",
+        "progressed",
+        "completed",
+        "sent_back",
+        "resubmitted",
+        "rejected",
+        "skipped",
+        "note"
+      ],
+      "description": "What an event records.\n- `started` / `completed`: work began / finished on the stage or activity\n- `progressed`: an intermediate update (e.g. routed to a queue)\n- `sent_back`: returned for clarification (rework requested)\n- `resubmitted`: clarification answered and returned\n- `rejected`: the journey was terminated\n- `skipped`: deliberately not executed (e.g. a conditional branch)\n- `note`: informational"
+    },
+    "ReworkCycle": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "stageId": {
+          "$ref": "#/definitions/Identifier",
+          "description": "Stage that requested the clarification."
+        },
+        "activityId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "attempt": {
+          "type": "integer",
+          "description": "1-based cycle number for this stage.",
+          "minimum": 1
+        },
+        "status": {
+          "$ref": "#/definitions/ReworkCycleStatus"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "requestedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "requestedBy": {
+          "$ref": "#/definitions/Actor"
+        },
+        "returnTo": {
+          "$ref": "#/definitions/ReworkTarget"
+        },
+        "resubmittedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "resubmittedBy": {
+          "$ref": "#/definitions/Actor"
+        },
+        "resubmissionNote": {
+          "type": "string"
+        },
+        "resolvedAt": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "resolution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "stageId",
+        "attempt",
+        "status",
+        "reason"
+      ],
+      "description": "One clarification / send-back cycle: request → resubmission → resolution."
+    },
+    "ReworkCycleStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "resubmitted",
+        "resolved"
+      ],
+      "description": "Status of a rework cycle."
+    },
+    "ReworkTarget": {
+      "type": "object",
+      "properties": {
+        "laneId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        }
+      },
+      "description": "Where a send-back returned the work to. Omit both fields when unknown."
+    },
+    "ExecutionRejection": {
+      "type": "object",
+      "properties": {
+        "stageId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "activityId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/definitions/IsoDateTime"
+        },
+        "by": {
+          "$ref": "#/definitions/Actor"
+        }
+      },
+      "required": [
+        "stageId",
+        "reason"
+      ],
+      "description": "Recorded rejection of the instance."
+    },
+    "JourneyContext": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "description": "Business reference, e.g. a loan application number."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title for the instance, e.g. the borrower or business name."
+        },
+        "product": {
+          "type": "string",
+          "description": "Product or case type, e.g. \"MSME Secured Loan\"."
+        },
+        "amount": {
+          "$ref": "#/definitions/MoneyAmount"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Branch, region or owning unit."
+        },
+        "reportedProgress": {
+          "type": "number",
+          "description": "Progress reported by the host system (0–100). Displayed as \"reported\"; the SDK never computes a percentage itself.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ContextAttribute"
+          },
+          "description": "Additional label/value pairs displayed as text."
+        }
+      },
+      "description": "Optional display metadata about the instance. Never required for the journey canvas."
+    },
+    "MoneyAmount": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 currency code, e.g. \"INR\".",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "value",
+        "currency"
+      ],
+      "description": "Monetary amount."
+    },
+    "ContextAttribute": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    }
+  }
+}

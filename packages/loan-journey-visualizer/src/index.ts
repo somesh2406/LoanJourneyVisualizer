@@ -1,51 +1,23 @@
-/**
- * Loan Journey Visualizer SDK
- * Production-ready React visualizer for end-to-end loan application lifecycles.
- */
+import './styles/index.css';
 
-// Public Components
+// Components
 export { LoanJourneyVisualizer } from './components/LoanJourneyVisualizer';
-export { JourneyCanvas } from './components/JourneyCanvas';
-export { CompactJourneyView } from './components/CompactJourneyView';
-export { Toolbar } from './components/Toolbar';
-// export { Legend } from './components/Legend';
-export { DetailsModal } from './components/DetailsModal';
-
-// Validation & Schemas
-export { validateLoanJourneyData } from './schema/validator';
-export { default as journeySchema } from './schema/journeySchema.json';
-
-// Layout & Replay Utilities
-export { LayoutEngine, DEFAULT_LAYOUT } from './layout/layoutEngine';
-export { useReplayController } from './hooks/useReplayController';
-export { useContainerDimensions } from './hooks/useContainerDimensions';
-
-// Types
+export { JourneyTimeline, type JourneyTimelineProps } from './components/companions/JourneyTimeline';
+export { JourneyInsights, type JourneyInsightsProps } from './components/companions/JourneyInsights';
+export { JourneyStatusSummary, type JourneyStatusSummaryProps } from './components/companions/JourneyStatusSummary';
 export type {
-  ProcessStatus,
-  JourneyStatus,
-  SwimlaneDefinition,
-  ActivityDefinition,
-  StageDefinition,
-  JourneyDefinition,
-  ProcessDefinition,
-  StageRuntimeState,
-  ActivityRuntimeState,
-  ClarificationCycle,
-  JourneyInstance,
-  LoanJourneyData,
-  ValidationError,
-  ValidationResult,
-  SelectedItemDetails,
+  ActivitySelectInfo,
+  CommonProps,
+  JourneySelection,
+  JourneyVariant,
+  JourneyVisualizerHandle,
   LoanJourneyVisualizerProps,
-  StageMoveEvent,
-} from './types';
+  ReplayConfig,
+  ReplayInfo,
+  StageSelectInfo,
+} from './components/types';
+export type { ThemeMode } from './components/shared/Root';
+export type { MotionPreference } from './hooks/useReducedMotion';
 
-// Fixtures
-export {
-  standardProcessDefinition,
-  validStandardJourney,
-  validSentBackJourney,
-  validRejectedJourney,
-  validMinimalJourney,
-} from './fixtures';
+// Contract, validation and headless helpers (also available React-free from `/core`)
+export * from './core/index';
