@@ -7,7 +7,8 @@ Two legacy implementations exist and both were inventoried:
 - **SDK v1**: `packages/loan-journey-visualizer/` (`@loan-journey-visualizer/sdk@1.0.0`, never consumed by the app).
 
 The v2 SDK (`packages/loan-journey-visualizer/`, version 2.0.0) replaces SDK v1. The legacy app in
-`src/` is kept unchanged as a functional reference.
+`src/` was kept as a functional reference until it was removed from the repository on
+2026-12-09; it remains in Git history.
 
 Classification key:
 

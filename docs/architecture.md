@@ -25,7 +25,6 @@ packages/loan-journey-visualizer/      the SDK (published)
   tests/                               vitest + Testing Library (jsdom)
   playground/                          source playground (not published)
 examples/react-demo/                   showcase app consuming the packed tarball + Playwright tests
-src/                                   the original prototype application (unchanged)
 ```
 
 ## Data flow
